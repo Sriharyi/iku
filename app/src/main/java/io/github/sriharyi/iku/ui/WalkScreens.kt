@@ -219,7 +219,7 @@ private fun TimeRing(left: Long, colors: PaceColors, spoken: String) {
         contentAlignment = Alignment.Center,
         modifier = Modifier
             .padding(vertical = 24.dp)
-            .widthIn(max = minOf(300.dp, screenHeight * 0.6f))
+            .widthIn(max = minOf(300.dp, screenHeight * 0.4f))
             .fillMaxWidth()
             .aspectRatio(1f)
             .clearAndSetSemantics { contentDescription = spoken },

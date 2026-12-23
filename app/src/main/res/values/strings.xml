@@ -1,0 +1,60 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Iku</string>
+
+    <string name="walk_fast">Walk fast</string>
+    <string name="walk_slow">Walk slow</string>
+
+    <!-- Ready -->
+    <string name="ready_title">How long will you walk?</string>
+    <string name="ready_method">3 minutes fast, then 3 minutes slow, over and over.</string>
+    <string name="length_minutes">%1$d minutes</string>
+    <plurals name="rounds">
+        <item quantity="one">%1$d round</item>
+        <item quantity="other">%1$d rounds</item>
+    </plurals>
+    <string name="length_short_note">%1$s, a short day</string>
+    <string name="signals_title">Learn the two buzzes</string>
+    <string name="signals_hint">Tap each one and feel it in your hand.</string>
+    <string name="signal_fast_hint">5 quick buzzes</string>
+    <string name="signal_slow_hint">2 long buzzes</string>
+    <string name="start_walking">Start walking</string>
+
+    <!-- What on this phone could stop a buzz -->
+    <string name="block_no_vibrator">This device cannot vibrate, so Iku cannot signal you.</string>
+    <string name="block_vibration_off">Vibration is off in your phone settings, so you will not feel any signals.</string>
+    <string name="block_dnd_all">Do Not Disturb is set to block everything, so you will not feel any signals.</string>
+    <string name="block_dnd_some">Do Not Disturb is on. If it blocks alarms, it blocks Iku’s signals too.</string>
+    <string name="block_restricted">Battery use for Iku is set to Restricted, so your phone may stop the walk.</string>
+
+    <!-- Walking and paused -->
+    <string name="round_of">Round %1$d of %2$d</string>
+    <string name="total_left">%1$s left in total</string>
+    <string name="hold_to_pause">Hold to pause</string>
+    <string name="pause">Pause</string>
+    <string name="paused">Paused</string>
+    <string name="paused_in">%1$s, %2$s left</string>
+    <string name="keep_walking">Keep walking</string>
+    <string name="end_walk">End walk</string>
+
+    <!-- Read aloud by TalkBack -->
+    <string name="spoken_part_left">%1$s left in this part</string>
+    <string name="spoken_total_left">%1$s left in total</string>
+    <plurals name="spoken_minutes">
+        <item quantity="one">%1$d minute</item>
+        <item quantity="other">%1$d minutes</item>
+    </plurals>
+    <plurals name="spoken_seconds">
+        <item quantity="one">%1$d second</item>
+        <item quantity="other">%1$d seconds</item>
+    </plurals>
+
+    <!-- Walk done -->
+    <string name="walk_done">Walk done</string>
+    <string name="done_summary">%1$s, %2$s</string>
+    <string name="close">Close</string>
+
+    <!-- Notification -->
+    <string name="channel_walk">Walk in progress</string>
+    <string name="channel_walk_about">Shows the current part of your walk. It makes no sound.</string>
+</resources>

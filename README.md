@@ -1,5 +1,32 @@
 # Iku
 
-An Android timer for Japanese interval walking: 3 minutes fast, 3 minutes slow. It tells you when to change pace by vibration, with the phone locked in your hand.
+An Android timer for Japanese interval walking: 3 minutes fast, 3 minutes slow. It tells you when to change pace by vibration, so the phone can stay locked in your hand.
 
-This first version only tests the signals on a real phone.
+- Walks of 18, 30 or 42 minutes
+- A different buzz for "walk fast", "walk slow" and "walk done"
+- Keeps running with the screen off, with battery saver on, or with the app swiped away
+- No account, no ads, no internet permission, and nothing leaves the phone
+
+<p>
+  <img src="store/screenshots/1-ready.jpg" width="200" alt="Choosing a walk length">
+  <img src="store/screenshots/2-walk-fast.jpg" width="200" alt="Walk fast screen">
+  <img src="store/screenshots/3-walk-slow.jpg" width="200" alt="Walk slow screen">
+</p>
+
+## Try it
+
+Download the newest APK from [Releases](https://github.com/Sriharyi/iku/releases) on an Android 8.0 or later phone. Uninstall any earlier test build first.
+
+## Build it
+
+You need JDK 17 and the Android SDK (platform 37.2).
+
+```bash
+./gradlew testDebugUnitTest lintDebug assembleDebug
+```
+
+## Read more
+
+- [How it works](docs/HOW_IT_WORKS.md), explained from the beginning
+- [Publishing to Google Play](docs/PUBLISHING.md)
+- [Privacy policy](PRIVACY.md)

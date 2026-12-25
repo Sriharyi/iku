@@ -4,9 +4,14 @@ package io.github.sriharyi.iku.walk
 
 const val PART_MS = 3 * 60_000L
 
-enum class Pace { FAST, SLOW }
-
 enum class Signal { FAST, SLOW, DONE }
+
+enum class Pace(val signal: Signal) {
+    SLOW(Signal.SLOW),
+    FAST(Signal.FAST);
+
+    val other get() = if (this == FAST) SLOW else FAST
+}
 
 data class PlannedSignal(val atMs: Long, val signal: Signal)
 
@@ -27,27 +32,35 @@ enum class WalkLength(val rounds: Int) {
 
     val totalMs get() = rounds * 2 * PART_MS
     val minutes get() = (totalMs / 60_000).toInt()
-
-    /** Every signal, as an offset from the start: fast first, slow last, then done. */
-    val signals: List<PlannedSignal>
-        get() = (0 until rounds * 2).map {
-            PlannedSignal(it * PART_MS, if (it % 2 == 0) Signal.FAST else Signal.SLOW)
-        } + PlannedSignal(totalMs, Signal.DONE)
 }
 
 /**
- * One walk, described only by when it started and how long it has been paused. Everything else is
+ * One walk: the walker's choices, when it started and how long it has been paused. Everything else is
  * worked out from those, so a late screen update or signal can never make the walk drift.
  *
  * Every `now` is in milliseconds from a clock that never jumps: `SystemClock.elapsedRealtime()`.
  */
 data class Walk(
     val length: WalkLength,
+    /** The pace of the first part. The two paces take turns after that. */
+    val first: Pace,
+    val style: BuzzStyle,
     val startedAt: Long,
     val pausedMs: Long = 0,
     val pausedAt: Long? = null,
 ) {
     val isPaused get() = pausedAt != null
+
+    /** With two parts in every round, a walk always ends on the pace it did not start with. */
+    val last get() = first.other
+
+    /** Every signal, as an offset from the start: one for each part, then done. */
+    val signals: List<PlannedSignal>
+        get() = (0 until length.rounds * 2).map { PlannedSignal(it * PART_MS, paceOf(it).signal) } +
+            PlannedSignal(length.totalMs, Signal.DONE)
+
+    /** The pace of a part, counted from 0. */
+    private fun paceOf(part: Int): Pace = if (part % 2 == 0) first else first.other
 
     fun elapsed(now: Long): Long = ((pausedAt ?: now) - startedAt - pausedMs).coerceIn(0, length.totalMs)
 
@@ -60,17 +73,17 @@ data class Walk(
         val elapsed = elapsed(now)
         val part = (elapsed / PART_MS).toInt().coerceAtMost(length.rounds * 2 - 1)
         return Progress(
-            pace = if (part % 2 == 0) Pace.FAST else Pace.SLOW,
+            pace = paceOf(part),
             round = part / 2 + 1,
             partLeftMs = (part + 1) * PART_MS - elapsed,
             totalLeftMs = length.totalMs - elapsed,
         )
     }
 
-    /** Index in [WalkLength.signals] of the newest signal whose moment has come. */
-    fun dueSignal(now: Long): Int = length.signals.indexOfLast { it.atMs <= elapsed(now) }
+    /** Index in [signals] of the newest signal whose moment has come. */
+    fun dueSignal(now: Long): Int = signals.indexOfLast { it.atMs <= elapsed(now) }
 
     /** How long until the signal at [index], if the walk is not paused before then. */
     fun msUntilSignal(index: Int, now: Long): Long =
-        (length.signals[index].atMs - elapsed(now)).coerceAtLeast(0)
+        (signals[index].atMs - elapsed(now)).coerceAtLeast(0)
 }

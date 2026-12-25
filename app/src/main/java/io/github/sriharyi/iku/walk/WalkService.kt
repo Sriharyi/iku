@@ -35,7 +35,11 @@ class WalkService : Service() {
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         when (intent?.action) {
-            ACTION_START -> start(WalkLength.valueOf(intent.getStringExtra(EXTRA_LENGTH)!!))
+            ACTION_START -> start(
+                WalkLength.valueOf(intent.getStringExtra(EXTRA_LENGTH)!!),
+                Pace.valueOf(intent.getStringExtra(EXTRA_FIRST)!!),
+                BuzzStyle.valueOf(intent.getStringExtra(EXTRA_STYLE)!!),
+            )
             ACTION_PAUSE -> pause()
             ACTION_RESUME -> resume()
             ACTION_END -> end()
@@ -46,8 +50,9 @@ class WalkService : Service() {
         return START_NOT_STICKY
     }
 
-    private fun start(length: WalkLength) {
-        val walk = walk ?: Walk(length, startedAt = SystemClock.elapsedRealtime()).also { lastSignal = -1 }
+    private fun start(length: WalkLength, first: Pace, style: BuzzStyle) {
+        val walk = walk ?: Walk(length, first, style, startedAt = SystemClock.elapsedRealtime())
+            .also { lastSignal = -1 }
         // Android requires this call after every startForegroundService, even for a repeated tap.
         ServiceCompat.startForeground(
             this,
@@ -89,20 +94,20 @@ class WalkService : Service() {
         val now = SystemClock.elapsedRealtime()
         wakeLock.acquire(walk.progress(now).totalLeftMs + 60_000)
 
-        val signals = walk.length.signals
+        val signals = walk.signals
         val due = walk.dueSignal(now)
         if (due > lastSignal) {
             lastSignal = due
-            buzzer.play(signals[due].signal)
-            if (due == signals.lastIndex) return finish(walk.length)
+            buzzer.play(walk.style.pattern(signals[due].signal))
+            if (due == signals.lastIndex) return finish(walk)
             notifications.update(walk)
         }
         handler.postDelayed(::run, walk.msUntilSignal(due + 1, now))
     }
 
-    private fun finish(length: WalkLength) {
+    private fun finish(finished: Walk) {
         walk = null
-        WalkSession.set(WalkState.Done(length))
+        WalkSession.set(WalkState.Done(finished))
         // Stay awake until the last buzz has played out.
         handler.postDelayed(::stopSelf, 3_000)
     }
@@ -126,10 +131,15 @@ class WalkService : Service() {
         private const val ACTION_START = "start"
         private const val ACTION_END = "end"
         private const val EXTRA_LENGTH = "length"
+        private const val EXTRA_FIRST = "first"
+        private const val EXTRA_STYLE = "style"
 
-        fun start(context: Context, length: WalkLength) {
+        fun start(context: Context, length: WalkLength, first: Pace, style: BuzzStyle) {
             context.startForegroundService(
-                intent(context, ACTION_START).putExtra(EXTRA_LENGTH, length.name),
+                intent(context, ACTION_START)
+                    .putExtra(EXTRA_LENGTH, length.name)
+                    .putExtra(EXTRA_FIRST, first.name)
+                    .putExtra(EXTRA_STYLE, style.name),
             )
         }
 

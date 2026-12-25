@@ -1,6 +1,6 @@
 # Iku privacy policy
 
-Last updated: 23 December 2026
+Last updated: 25 December 2026
 
 This policy covers Iku, an interval walking timer for Android (`io.github.sriharyi.iku`), made by the developer Sriharyi.
 
@@ -8,7 +8,7 @@ This policy covers Iku, an interval walking timer for Android (`io.github.srihar
 
 ## What Iku stores
 
-Iku saves one thing: the walk length you last chose. It stays on your phone and is left out of backups. Uninstalling Iku, or clearing its storage in Android settings, deletes it.
+Iku saves three choices: your walk length, which pace comes first and your buzz style. They stay on your phone and are left out of backups. Uninstalling Iku, or clearing its storage in Android settings, deletes them.
 
 ## Permissions
 

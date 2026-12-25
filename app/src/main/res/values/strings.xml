@@ -7,18 +7,58 @@
 
     <!-- Ready -->
     <string name="ready_title">How long will you walk?</string>
-    <string name="ready_method">3 minutes fast, then 3 minutes slow, over and over.</string>
+    <string name="ready_method_slow">3 minutes slow, then 3 minutes fast, over and over.</string>
+    <string name="ready_method_fast">3 minutes fast, then 3 minutes slow, over and over.</string>
     <string name="length_minutes">%1$d minutes</string>
     <plurals name="rounds">
         <item quantity="one">%1$d round</item>
         <item quantity="other">%1$d rounds</item>
     </plurals>
     <string name="length_short_note">%1$s, a short day</string>
+    <string name="first_title">Which pace first?</string>
+    <string name="first_slow">Slow</string>
+    <string name="first_slow_note">Warms you up</string>
+    <string name="first_fast">Fast</string>
+    <string name="first_fast_note">Ends slow</string>
     <string name="signals_title">Learn the two buzzes</string>
     <string name="signals_hint">Tap each one and feel it in your hand.</string>
-    <string name="signal_fast_hint">5 quick buzzes</string>
-    <string name="signal_slow_hint">2 long buzzes</string>
+    <string name="change_style">Change buzz style</string>
     <string name="start_walking">Start walking</string>
+
+    <!-- Buzz styles: the name, then what its two buzzes feel like -->
+    <string name="styles_title">Buzz style</string>
+    <string name="styles_hint">Tap Try to feel walk fast, then walk slow. Pick a pair you can tell apart in your pocket.</string>
+    <string name="style_both">Fast: %1$s\nSlow: %2$s</string>
+    <string name="style_try">Try</string>
+    <string name="style_try_spoken">Try %1$s</string>
+    <string name="styles_done">Done</string>
+    <string name="style_classic">Classic</string>
+    <string name="style_classic_fast">5 quick buzzes</string>
+    <string name="style_classic_slow">2 long buzzes</string>
+    <string name="style_footsteps">Footsteps</string>
+    <string name="style_footsteps_fast">6 quick steps</string>
+    <string name="style_footsteps_slow">3 slow steps</string>
+    <string name="style_heartbeat">Heartbeat</string>
+    <string name="style_heartbeat_fast">3 heartbeats</string>
+    <string name="style_heartbeat_slow">1 heartbeat</string>
+    <string name="style_gallop">Gallop</string>
+    <string name="style_gallop_fast">2 gallops</string>
+    <string name="style_gallop_slow">2 long buzzes</string>
+    <string name="style_speed_change">Speed change</string>
+    <string name="style_speed_change_fast">Buzzes speed up</string>
+    <string name="style_speed_change_slow">Buzzes slow down</string>
+    <string name="style_count">Count</string>
+    <string name="style_count_fast">2 short buzzes</string>
+    <string name="style_count_slow">1 short buzz</string>
+    <string name="style_simple">Simple</string>
+    <string name="style_simple_fast">2 short buzzes</string>
+    <string name="style_simple_slow">1 long buzz</string>
+    <string name="style_strong">Strong</string>
+    <string name="style_strong_fast">8 quick buzzes</string>
+    <string name="style_strong_slow">3 long buzzes</string>
+    <string name="style_long_alarm">Long alarm</string>
+    <string name="style_long_alarm_fast">5 seconds of buzzes</string>
+    <string name="style_long_alarm_slow">One 3-second buzz</string>
 
     <!-- What on this phone could stop a buzz -->
     <string name="block_no_vibrator">This device cannot vibrate, so Iku cannot signal you.</string>
@@ -52,6 +92,7 @@
     <!-- Walk done -->
     <string name="walk_done">Walk done</string>
     <string name="done_summary">%1$s, %2$s</string>
+    <string name="done_cool_down">You finished fast. Walk slowly for a few minutes to cool down.</string>
     <string name="close">Close</string>
 
     <!-- Notification -->

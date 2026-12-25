@@ -1,9 +1,10 @@
 # Iku
 
-An Android timer for Japanese interval walking: 3 minutes fast, 3 minutes slow. It tells you when to change pace by vibration, so the phone can stay locked in your hand.
+An Android timer for Japanese interval walking: 3 minutes slow, 3 minutes fast. It tells you when to change pace by vibration, so the phone can stay locked in your hand.
 
 - Walks of 18, 30 or 42 minutes
-- A different buzz for "walk fast", "walk slow" and "walk done"
+- Start slow or fast
+- A different buzz for "walk fast", "walk slow" and "walk done", with 9 buzz styles to try and choose from
 - Keeps running with the screen off, with battery saver on, or with the app swiped away
 - No account, no ads, no internet permission, and nothing leaves the phone
 
@@ -11,6 +12,7 @@ An Android timer for Japanese interval walking: 3 minutes fast, 3 minutes slow. 
   <img src="store/screenshots/1-ready.jpg" width="200" alt="Choosing a walk length">
   <img src="store/screenshots/2-walk-fast.jpg" width="200" alt="Walk fast screen">
   <img src="store/screenshots/3-walk-slow.jpg" width="200" alt="Walk slow screen">
+  <img src="store/screenshots/6-buzz-style.jpg" width="200" alt="Choosing a buzz style">
 </p>
 
 ## Try it

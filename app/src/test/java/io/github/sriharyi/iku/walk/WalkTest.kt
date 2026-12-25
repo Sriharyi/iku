@@ -9,32 +9,56 @@ private const val SECOND = 1_000L
 private const val MINUTE = 60 * SECOND
 
 class WalkTest {
-    private fun walk(length: WalkLength) = Walk(length, startedAt = START)
+    private fun walk(length: WalkLength, first: Pace = Pace.SLOW) =
+        Walk(length, first, BuzzStyle.CLASSIC, startedAt = START)
+
+    /** Every length, started both slow and fast. */
+    private fun everyWalk(check: (Walk) -> Unit) = WalkLength.entries.forEach { length ->
+        Pace.entries.forEach { first -> check(walk(length, first)) }
+    }
 
     @Test
     fun `lengths and signal counts match the spec`() {
         assertEquals(listOf(3, 5, 7), WalkLength.entries.map { it.rounds })
         assertEquals(listOf(18, 30, 42), WalkLength.entries.map { it.minutes })
-        assertEquals(listOf(7, 11, 15), WalkLength.entries.map { it.signals.size })
+        Pace.entries.forEach { first ->
+            assertEquals(listOf(7, 11, 15), WalkLength.entries.map { walk(it, first).signals.size })
+        }
     }
 
     @Test
-    fun `starts fast in round 1 with everything left`() = WalkLength.entries.forEach { length ->
+    fun `a slow start goes slow, fast, slow, and ends fast`() {
+        val walk = walk(WalkLength.SHORT, Pace.SLOW)
+        val s = Signal.SLOW
+        val f = Signal.FAST
+        assertEquals(listOf(s, f, s, f, s, f, Signal.DONE), walk.signals.map { it.signal })
+        assertEquals(Pace.FAST, walk.last)
+    }
+
+    @Test
+    fun `a fast start goes fast, slow, fast, and ends slow`() {
+        val walk = walk(WalkLength.SHORT, Pace.FAST)
+        val s = Signal.SLOW
+        val f = Signal.FAST
+        assertEquals(listOf(f, s, f, s, f, s, Signal.DONE), walk.signals.map { it.signal })
+        assertEquals(Pace.SLOW, walk.last)
+    }
+
+    @Test
+    fun `starts at the chosen pace in round 1 with everything left`() = everyWalk { walk ->
         assertEquals(
-            Progress(Pace.FAST, round = 1, partLeftMs = 3 * MINUTE, totalLeftMs = length.totalMs),
-            walk(length).progress(START),
+            Progress(walk.first, round = 1, partLeftMs = 3 * MINUTE, totalLeftMs = walk.length.totalMs),
+            walk.progress(START),
         )
-        assertEquals(0, walk(length).dueSignal(START))
-        assertEquals(PlannedSignal(0, Signal.FAST), length.signals.first())
+        assertEquals(0, walk.dueSignal(START))
+        assertEquals(PlannedSignal(0, walk.first.signal), walk.signals.first())
     }
 
     @Test
-    fun `every change comes exactly on its three minute mark`() = WalkLength.entries.forEach { length ->
-        val walk = walk(length)
-        for (part in 1 until length.rounds * 2) {
+    fun `every change comes exactly on its three minute mark`() = everyWalk { walk ->
+        for (part in 1 until walk.length.rounds * 2) {
             val change = START + part * 3 * MINUTE
-            val pace = if (part % 2 == 0) Pace.FAST else Pace.SLOW
-            val signal = if (part % 2 == 0) Signal.FAST else Signal.SLOW
+            val pace = if (part % 2 == 0) walk.first else walk.last
 
             assertEquals(1, walk.progress(change - 1).partLeftMs)
             assertEquals(part - 1, walk.dueSignal(change - 1))
@@ -43,39 +67,38 @@ class WalkTest {
             assertEquals(part / 2 + 1, walk.progress(change).round)
             assertEquals(3 * MINUTE, walk.progress(change).partLeftMs)
             assertEquals(part, walk.dueSignal(change))
-            assertEquals(signal, length.signals[part].signal)
+            assertEquals(pace.signal, walk.signals[part].signal)
         }
     }
 
     @Test
-    fun `ends after a slow part with the done signal`() = WalkLength.entries.forEach { length ->
-        val walk = walk(length)
-        val end = START + length.totalMs
-        assertEquals(Pace.SLOW, walk.progress(end - 1).pace)
-        assertEquals(length.rounds, walk.progress(end - 1).round)
-        assertEquals(PlannedSignal(length.totalMs, Signal.DONE), length.signals.last())
-        assertEquals(length.signals.lastIndex - 1, walk.dueSignal(end - 1))
-        assertEquals(length.signals.lastIndex, walk.dueSignal(end))
+    fun `ends on the other pace with the done signal`() = everyWalk { walk ->
+        val total = walk.length.totalMs
+        val end = START + total
+        assertEquals(walk.last, walk.progress(end - 1).pace)
+        assertEquals(walk.length.rounds, walk.progress(end - 1).round)
+        assertEquals(PlannedSignal(total, Signal.DONE), walk.signals.last())
+        assertEquals(walk.signals.lastIndex - 1, walk.dueSignal(end - 1))
+        assertEquals(walk.signals.lastIndex, walk.dueSignal(end))
         assertEquals(0, walk.progress(end + MINUTE).totalLeftMs)
     }
 
     @Test
-    fun `a pause freezes the time left and moves later signals back by its length`() =
-        WalkLength.entries.forEach { length ->
-            val pausedAt = START + 4 * MINUTE
-            val paused = walk(length).pause(pausedAt)
-            assertEquals(2 * MINUTE, paused.progress(pausedAt).partLeftMs)
-            assertEquals(2 * MINUTE, paused.progress(pausedAt + 50 * MINUTE).partLeftMs)
+    fun `a pause freezes the time left and moves later signals back by its length`() = everyWalk { walk ->
+        val pausedAt = START + 4 * MINUTE
+        val paused = walk.pause(pausedAt)
+        assertEquals(2 * MINUTE, paused.progress(pausedAt).partLeftMs)
+        assertEquals(2 * MINUTE, paused.progress(pausedAt + 50 * MINUTE).partLeftMs)
 
-            val resumedAt = pausedAt + 50 * MINUTE
-            val resumed = paused.resume(resumedAt)
-            assertFalse(resumed.isPaused)
-            assertEquals(paused.progress(pausedAt), resumed.progress(resumedAt))
-            // No new signal on resume, and the next one is the full two minutes away.
-            assertEquals(1, resumed.dueSignal(resumedAt))
-            assertEquals(2 * MINUTE, resumed.msUntilSignal(2, resumedAt))
-            assertEquals(length.signals.lastIndex, resumed.dueSignal(START + length.totalMs + 50 * MINUTE))
-        }
+        val resumedAt = pausedAt + 50 * MINUTE
+        val resumed = paused.resume(resumedAt)
+        assertFalse(resumed.isPaused)
+        assertEquals(paused.progress(pausedAt), resumed.progress(resumedAt))
+        // No new signal on resume, and the next one is the full two minutes away.
+        assertEquals(1, resumed.dueSignal(resumedAt))
+        assertEquals(2 * MINUTE, resumed.msUntilSignal(2, resumedAt))
+        assertEquals(walk.signals.lastIndex, resumed.dueSignal(START + walk.length.totalMs + 50 * MINUTE))
+    }
 
     @Test
     fun `several pauses add up`() {

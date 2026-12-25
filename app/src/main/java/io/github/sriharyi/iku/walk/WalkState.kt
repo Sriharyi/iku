@@ -7,7 +7,7 @@ import kotlinx.coroutines.flow.StateFlow
 sealed interface WalkState {
     data object Ready : WalkState
     data class Active(val walk: Walk) : WalkState
-    data class Done(val length: WalkLength) : WalkState
+    data class Done(val walk: Walk) : WalkState
 }
 
 /** The one place the service and the screens share. The service changes it and the screens show it. */

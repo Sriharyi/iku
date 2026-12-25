@@ -62,8 +62,8 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.repeatOnLifecycle
 import io.github.sriharyi.iku.R
 import io.github.sriharyi.iku.walk.PART_MS
+import io.github.sriharyi.iku.walk.Pace
 import io.github.sriharyi.iku.walk.Walk
-import io.github.sriharyi.iku.walk.WalkLength
 import kotlinx.coroutines.delay
 
 private const val HOLD_MS = 700
@@ -164,7 +164,7 @@ fun PausedScreen(walk: Walk, onResume: () -> Unit, onEnd: () -> Unit) {
 }
 
 @Composable
-fun DoneScreen(length: WalkLength, onClose: () -> Unit) = ScreenFrame(
+fun DoneScreen(walk: Walk, onClose: () -> Unit) = ScreenFrame(
     background = MaterialTheme.colorScheme.background,
     buttons = { MainButton(stringResource(R.string.close), onClose) },
 ) {
@@ -172,14 +172,23 @@ fun DoneScreen(length: WalkLength, onClose: () -> Unit) = ScreenFrame(
     Text(
         stringResource(
             R.string.done_summary,
-            pluralStringResource(R.plurals.rounds, length.rounds, length.rounds),
-            stringResource(R.string.length_minutes, length.minutes),
+            pluralStringResource(R.plurals.rounds, walk.length.rounds, walk.length.rounds),
+            stringResource(R.string.length_minutes, walk.length.minutes),
         ),
         style = MaterialTheme.typography.headlineSmall,
         color = MaterialTheme.colorScheme.onBackground,
         textAlign = TextAlign.Center,
         modifier = Modifier.padding(top = 16.dp),
     )
+    if (walk.last == Pace.FAST) {
+        Text(
+            stringResource(R.string.done_cool_down),
+            style = MaterialTheme.typography.titleLarge,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            textAlign = TextAlign.Center,
+            modifier = Modifier.padding(top = 24.dp),
+        )
+    }
 }
 
 @Composable

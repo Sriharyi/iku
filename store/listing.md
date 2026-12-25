@@ -12,14 +12,17 @@ Copy each part into **Play Console > Grow users > Store presence > Main store li
 
 **Full description**
 
-> Iku times Japanese interval walking: 3 minutes fast, then 3 minutes slow. It buzzes when it is time to change pace, so you can keep your eyes on the path and your phone locked in your hand.
+> Iku times Japanese interval walking: 3 minutes slow, then 3 minutes fast. It buzzes when it is time to change pace, so you can keep your eyes on the path and your phone locked in your hand.
 >
 > HOW IT WORKS
 > • Pick 18, 30 or 42 minutes
 > • Tap Start walking and lock your phone
-> • 5 quick buzzes: walk fast
-> • 2 long buzzes: walk slow
-> • 3 medium buzzes and 1 long: walk done
+> • One buzz means walk fast, another means walk slow, and a third means you are done
+>
+> MAKE IT YOURS
+> • Start slow to warm up, or start fast
+> • Choose from 9 buzz styles, such as Footsteps, Heartbeat and Long alarm
+> • Feel each one before you pick
 >
 > MADE FOR WALKING
 > • Signals keep coming with the screen off

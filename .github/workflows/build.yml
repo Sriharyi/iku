@@ -5,6 +5,8 @@ on:
     branches: [main]
     tags: ["v*"]
   pull_request:
+  # The "Run workflow" button on the Actions page: checks that the signing secrets work, without publishing.
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -19,16 +21,18 @@ jobs:
           distribution: temurin
           java-version: 17
       - uses: gradle/actions/setup-gradle@v4
-      - run: ./gradlew testDebugUnitTest lintDebug assembleDebug
-      - run: cp app/build/outputs/apk/debug/app-debug.apk iku-${{ github.ref_type == 'tag' && contains(github.ref_name, '-') && github.ref_name || 'dev' }}.apk
+      - run: ./gradlew testDebugUnitTest lintDebug assembleDebug assembleRelease
       - uses: actions/upload-artifact@v4
         with:
-          name: apk
-          path: iku-*.apk
+          name: debug
+          path: app/build/outputs/apk/debug/app-debug.apk
+      - uses: actions/upload-artifact@v4
+        with:
+          name: unsigned
+          path: app/build/outputs/apk/release/app-release-unsigned.apk
 
-  # Pushing a test tag, such as v1.1.0-beta.1, puts a test APK on the Releases page. A final tag, such
-  # as v1.0.0, only runs the checks above: its APK is signed on the developer's own computer.
-  release:
+  # A test tag, such as v1.1.0-beta.1, publishes a test APK.
+  publish-test:
     if: github.ref_type == 'tag' && contains(github.ref_name, '-')
     needs: build
     runs-on: ubuntu-latest
@@ -37,10 +41,61 @@ jobs:
     steps:
       - uses: actions/download-artifact@v4
         with:
-          name: apk
+          name: debug
       - env:
           GH_TOKEN: ${{ github.token }}
-        run: >
-          gh release create "$GITHUB_REF_NAME" iku-*.apk --repo "$GITHUB_REPOSITORY" --prerelease
-          --title "Iku $GITHUB_REF_NAME"
-          --notes "Test build for trying on a phone. Uninstall any earlier test build first."
+        run: |
+          mv app-debug.apk "iku-$GITHUB_REF_NAME.apk"
+          gh release create "$GITHUB_REF_NAME" "iku-$GITHUB_REF_NAME.apk" --repo "$GITHUB_REPOSITORY" \
+            --verify-tag --prerelease --title "Iku $GITHUB_REF_NAME" \
+            --notes "Test build for trying on a phone. Uninstall any earlier test build first."
+
+  # A final tag, such as v1.1.0, publishes the real app, signed with the developer's key. The key is only
+  # ever used in this small job, so none of the code that builds the app gets to see it.
+  publish-final:
+    if: github.event_name == 'workflow_dispatch' || (github.ref_type == 'tag' && !contains(github.ref_name, '-'))
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    env:
+      # The public fingerprint of the key that signed 1.0.0. Phones refuse an update signed with any other.
+      KEY_FINGERPRINT: 88d9adfbc21b1c25de27e57cc3e99a9e3908807e87ddcfd3325e1c8b1ac0f690
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: unsigned
+      - name: Sign
+        env:
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+        run: |
+          if [ -z "$KEYSTORE_BASE64" ] || [ -z "$KEYSTORE_PASSWORD" ]; then
+            echo "::error::Add the KEYSTORE_BASE64 and KEYSTORE_PASSWORD secrets first. See docs/RELEASING.md."
+            exit 1
+          fi
+          tools="$ANDROID_HOME/build-tools/$(ls "$ANDROID_HOME/build-tools" | sort -V | tail -1)"
+          key="$RUNNER_TEMP/key.jks"
+          trap 'rm -f "$key"' EXIT
+          (umask 077; printf '%s' "$KEYSTORE_BASE64" | base64 --decode > "$key")
+          "$tools/zipalign" -P 16 4 app-release-unsigned.apk aligned.apk
+          "$tools/apksigner" sign --ks "$key" --ks-key-alias upload --ks-pass env:KEYSTORE_PASSWORD --out iku.apk aligned.apk
+          if ! "$tools/apksigner" verify --print-certs iku.apk | grep -q "SHA-256 digest: $KEY_FINGERPRINT"; then
+            echo "::error::This is not the key that signed Iku 1.0.0, so phones would refuse the update."
+            exit 1
+          fi
+          version=$("$tools/aapt2" dump badging iku.apk | sed -n "s/^package:.*versionName='\([^']*\)'.*/\1/p")
+          if [ "$GITHUB_REF_TYPE" = tag ] && [ "$GITHUB_REF_NAME" != "v$version" ]; then
+            echo "::error::The tag is $GITHUB_REF_NAME but the app says $version. Change versionName and versionCode first."
+            exit 1
+          fi
+          echo "Signed Iku $version with the right key."
+      - name: Publish
+        if: github.ref_type == 'tag'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mv iku.apk "iku-$GITHUB_REF_NAME.apk"
+          gh release create "$GITHUB_REF_NAME" "iku-$GITHUB_REF_NAME.apk" --repo "$GITHUB_REPOSITORY" \
+            --verify-tag --title "Iku ${GITHUB_REF_NAME#v}" --generate-notes \
+            --notes "Download the APK below on an Android 8.0 or later phone and open it. It installs over the version you have."

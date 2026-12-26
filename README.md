@@ -30,5 +30,6 @@ You need JDK 17 and the Android SDK (platform 37.2).
 ## Read more
 
 - [How it works](docs/HOW_IT_WORKS.md), explained from the beginning
+- [Releasing a new version](docs/RELEASING.md)
 - [Publishing to Google Play](docs/PUBLISHING.md)
 - [Privacy policy](PRIVACY.md)

@@ -61,6 +61,8 @@ The notification has a Pause button too. On the lock screen it asks you to unloc
 
 Many phones hide "silent" notifications when they are locked. Iku's is a normal one with its sound and vibration turned off: you can see it, but only the walking signals buzz.
 
+Android 14 and later let you swipe it away. That hides the timer but does not stop the walk. It comes back at the next pace change, or as soon as you open Iku.
+
 ## How we know it works
 
 `WalkTest.kt` is a list of small automatic checks, such as "at exactly 3 minutes, the pace changes". They run in a moment, every time the code changes, on GitHub too. They cover the start, every change, a pause and the finish, for all three lengths, started slow and started fast. `BuzzStyleTest.kt` checks that fast, slow and done are never alike in any style.

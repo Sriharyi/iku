@@ -21,6 +21,7 @@ import io.github.sriharyi.iku.ui.ReadyScreen
 import io.github.sriharyi.iku.ui.StyleScreen
 import io.github.sriharyi.iku.ui.WalkingScreen
 import io.github.sriharyi.iku.walk.Buzzer
+import io.github.sriharyi.iku.walk.WalkNotification
 import io.github.sriharyi.iku.walk.WalkService
 import io.github.sriharyi.iku.walk.WalkSession
 import io.github.sriharyi.iku.walk.WalkState
@@ -85,6 +86,8 @@ class MainActivity : ComponentActivity() {
     override fun onResume() {
         super.onResume()
         blocker = findBlocker(this)
+        // The walker may have swiped the timer away. Opening the app is a sign they want it back.
+        (WalkSession.state.value as? WalkState.Active)?.let { WalkNotification(this).update(it.walk) }
     }
 
     private fun startWalk() {

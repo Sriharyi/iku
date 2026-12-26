@@ -55,6 +55,12 @@ Android ignores most vibrations from an app you are not looking at. Alarms are a
 
 In your hand or pocket, the screen gets touched by accident. A tap does nothing. Holding for 0.7 seconds pauses. People who use TalkBack, Android's screen reader, use its normal double tap instead.
 
+The notification has a Pause button too. On the lock screen it asks you to unlock the phone first, for the same reason. Phones older than Android 12 can't do that, so there you pause in the app.
+
+## Why the timer shows on the lock screen
+
+Many phones hide "silent" notifications when they are locked. Iku's is a normal one with its sound and vibration turned off: you can see it, but only the walking signals buzz.
+
 ## How we know it works
 
 `WalkTest.kt` is a list of small automatic checks, such as "at exactly 3 minutes, the pace changes". They run in a moment, every time the code changes, on GitHub too. They cover the start, every change, a pause and the finish, for all three lengths, started slow and started fast. `BuzzStyleTest.kt` checks that fast, slow and done are never alike in any style.

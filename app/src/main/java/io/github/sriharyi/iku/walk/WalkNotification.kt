@@ -6,6 +6,7 @@ import android.app.NotificationManager
 import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
+import android.os.Build
 import android.os.SystemClock
 import androidx.core.app.NotificationCompat
 import io.github.sriharyi.iku.MainActivity
@@ -18,14 +19,21 @@ class WalkNotification(private val context: Context) {
     private val manager = context.getSystemService(NotificationManager::class.java)
 
     init {
-        // Low importance: the notification itself must never buzz or make a sound.
+        // Default importance, because many phones hide anything lower on the lock screen. Its sound and
+        // vibration are off, so the only buzzes the walker feels are the signals.
         manager.createNotificationChannel(
             NotificationChannel(
                 CHANNEL,
                 context.getString(R.string.channel_walk),
-                NotificationManager.IMPORTANCE_LOW,
-            ).apply { description = context.getString(R.string.channel_walk_about) },
+                NotificationManager.IMPORTANCE_DEFAULT,
+            ).apply {
+                description = context.getString(R.string.channel_walk_about)
+                setSound(null, null)
+                enableVibration(false)
+            },
         )
+        // An app cannot raise the importance of a channel it already has, so 1.0.0's was replaced.
+        manager.deleteNotificationChannel(OLD_CHANNEL)
     }
 
     fun update(walk: Walk) = manager.notify(ID, build(walk))
@@ -64,21 +72,31 @@ class WalkNotification(private val context: Context) {
                 .setShowWhen(true)
                 .setUsesChronometer(true)
                 .setChronometerCountDown(true)
-                .addAction(action(R.string.pause, WalkService.ACTION_PAUSE, 2))
+            // One tap on the lock screen would be too easy to do by accident, so pausing from there asks
+            // the walker to unlock first. Before Android 12 that is not possible: they pause in the app.
+            if (Build.VERSION.SDK_INT >= 31) {
+                builder.addAction(action(R.string.pause, WalkService.ACTION_PAUSE, 2, unlockFirst = true))
+            }
         }
         return builder.build()
     }
 
-    private fun action(label: Int, action: String, requestCode: Int) = NotificationCompat.Action(
+    private fun action(
+        label: Int,
+        action: String,
+        requestCode: Int,
+        unlockFirst: Boolean = false,
+    ) = NotificationCompat.Action.Builder(
         0,
         context.getString(label),
         PendingIntent.getService(
             context, requestCode, WalkService.intent(context, action), PendingIntent.FLAG_IMMUTABLE,
         ),
-    )
+    ).setAuthenticationRequired(unlockFirst).build()
 
     companion object {
         const val ID = 1
-        private const val CHANNEL = "walk"
+        private const val CHANNEL = "walk_timer"
+        private const val OLD_CHANNEL = "walk"
     }
 }

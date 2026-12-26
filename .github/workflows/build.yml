@@ -20,15 +20,16 @@ jobs:
           java-version: 17
       - uses: gradle/actions/setup-gradle@v4
       - run: ./gradlew testDebugUnitTest lintDebug assembleDebug
-      - run: cp app/build/outputs/apk/debug/app-debug.apk iku-${{ github.ref_type == 'tag' && github.ref_name || 'dev' }}.apk
+      - run: cp app/build/outputs/apk/debug/app-debug.apk iku-${{ github.ref_type == 'tag' && contains(github.ref_name, '-') && github.ref_name || 'dev' }}.apk
       - uses: actions/upload-artifact@v4
         with:
           name: apk
           path: iku-*.apk
 
-  # Pushing a tag such as v1.0.0 puts a test APK on the Releases page.
+  # Pushing a test tag, such as v1.1.0-beta.1, puts a test APK on the Releases page. A final tag, such
+  # as v1.0.0, only runs the checks above: its APK is signed on the developer's own computer.
   release:
-    if: github.ref_type == 'tag'
+    if: github.ref_type == 'tag' && contains(github.ref_name, '-')
     needs: build
     runs-on: ubuntu-latest
     permissions:

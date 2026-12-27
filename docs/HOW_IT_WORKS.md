@@ -57,6 +57,10 @@ In your hand or pocket, the screen gets touched by accident. A tap does nothing.
 
 The notification has a Pause button too. On the lock screen it asks you to unlock the phone first, for the same reason. Phones older than Android 12 can't do that, so there you pause in the app.
 
+## Locking the phone during a buzz
+
+Android stops an app's vibration when you press the power button. If that cuts a signal short, Iku waits half a second and plays it again from the start, so you always feel the whole signal.
+
 ## Why the timer shows on the lock screen
 
 Many phones hide "silent" notifications when they are locked. Iku's is a normal one with its sound and vibration turned off: you can see it, but only the walking signals buzz.

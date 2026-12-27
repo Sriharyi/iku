@@ -2,8 +2,10 @@ package io.github.sriharyi.iku.walk
 
 import android.app.NotificationManager
 import android.app.Service
+import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
+import android.content.IntentFilter
 import android.content.pm.ServiceInfo
 import android.os.Build
 import android.os.Handler
@@ -12,6 +14,7 @@ import android.os.Looper
 import android.os.PowerManager
 import android.os.SystemClock
 import androidx.core.app.ServiceCompat
+import androidx.core.content.ContextCompat
 
 /** Runs the walk and fires every signal at its exact moment, with the screen on or off. */
 class WalkService : Service() {
@@ -23,6 +26,14 @@ class WalkService : Service() {
     private var walk: Walk? = null
     private var lastSignal = -1
 
+    private val screenOff = object : BroadcastReceiver() {
+        override fun onReceive(context: Context, intent: Intent) {
+            val replayMs = buzzer.replayIfCut()
+            // The walk is over and only waiting for its last buzz, so wait for the new one instead.
+            if (replayMs > 0 && walk == null) stopAfter(replayMs)
+        }
+    }
+
     override fun onBind(intent: Intent?): IBinder? = null
 
     override fun onCreate() {
@@ -31,6 +42,12 @@ class WalkService : Service() {
         wakeLock = getSystemService(PowerManager::class.java)
             .newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "iku:walk")
             .apply { setReferenceCounted(false) }
+        ContextCompat.registerReceiver(
+            this,
+            screenOff,
+            IntentFilter(Intent.ACTION_SCREEN_OFF),
+            ContextCompat.RECEIVER_NOT_EXPORTED,
+        )
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
@@ -108,8 +125,13 @@ class WalkService : Service() {
     private fun finish(finished: Walk) {
         walk = null
         WalkSession.set(WalkState.Done(finished))
-        // Stay awake until the last buzz has played out.
-        handler.postDelayed(::stopSelf, 3_000)
+        stopAfter(finished.style.pattern(Signal.DONE).sum())
+    }
+
+    /** Stays awake until the last buzz has played out. */
+    private fun stopAfter(buzzMs: Long) {
+        handler.removeCallbacksAndMessages(null)
+        handler.postDelayed(::stopSelf, buzzMs + 500)
     }
 
     private fun update(walk: Walk) {
@@ -119,6 +141,7 @@ class WalkService : Service() {
     }
 
     override fun onDestroy() {
+        unregisterReceiver(screenOff)
         handler.removeCallbacksAndMessages(null)
         if (wakeLock.isHeld) wakeLock.release()
         if (walk != null) WalkSession.set(WalkState.Ready)

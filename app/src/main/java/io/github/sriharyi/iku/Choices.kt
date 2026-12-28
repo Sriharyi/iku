@@ -11,7 +11,7 @@ import io.github.sriharyi.iku.walk.Pace
 import io.github.sriharyi.iku.walk.WalkLength
 import kotlin.reflect.KProperty
 
-/** The walker's choices for the next walk: the only thing Iku saves. */
+/** The walker's choices for the next walk. */
 class Choices(context: Context) {
     private val prefs = context.getSharedPreferences("iku", Context.MODE_PRIVATE)
 

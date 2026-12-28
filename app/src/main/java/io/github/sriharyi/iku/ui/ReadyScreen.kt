@@ -44,19 +44,27 @@ fun ReadyScreen(
     onFirst: (Pace) -> Unit,
     onTry: (Signal) -> Unit,
     onChangeStyle: () -> Unit,
+    onLog: () -> Unit,
     onStart: () -> Unit,
 ) = ScreenFrame(
     background = MaterialTheme.colorScheme.background,
     centered = false,
     buttons = { MainButton(stringResource(R.string.start_walking), onStart) },
 ) {
-    Text(
-        stringResource(R.string.ready_title),
-        style = MaterialTheme.typography.headlineMedium,
-        fontWeight = FontWeight.Bold,
-        color = MaterialTheme.colorScheme.onBackground,
-        modifier = Modifier.semantics { heading() },
-    )
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Text(
+            stringResource(R.string.ready_title),
+            style = MaterialTheme.typography.headlineMedium,
+            fontWeight = FontWeight.Bold,
+            color = MaterialTheme.colorScheme.onBackground,
+            modifier = Modifier
+                .weight(1f)
+                .semantics { heading() },
+        )
+        TextButton(onClick = onLog, shape = ButtonShape) {
+            Text(stringResource(R.string.log_open), style = MaterialTheme.typography.titleMedium)
+        }
+    }
     Text(
         stringResource(if (first == Pace.SLOW) R.string.ready_method_slow else R.string.ready_method_fast),
         style = MaterialTheme.typography.bodyLarge,

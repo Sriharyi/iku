@@ -96,9 +96,9 @@ class WalkService : Service() {
     }
 
     private fun end() {
-        if (walk?.isPaused != true) return
+        val ended = walk?.takeIf { it.isPaused } ?: return
         walk = null
-        WalkSession.set(WalkState.Ready)
+        WalkSession.set(save(ended))
         stopSelf()
     }
 
@@ -124,8 +124,16 @@ class WalkService : Service() {
 
     private fun finish(finished: Walk) {
         walk = null
-        WalkSession.set(WalkState.Done(finished))
+        WalkSession.set(save(finished))
         stopAfter(finished.style.pattern(Signal.DONE).sum())
+    }
+
+    /** Logs a walk that is over and returns what to show next. */
+    private fun save(over: Walk): WalkState {
+        val logged = over.logged(SystemClock.elapsedRealtime(), System.currentTimeMillis())
+            ?: return WalkState.Ready
+        WalkLog.of(this).add(logged)
+        return WalkState.Done(over, logged)
     }
 
     /** Stays awake until the last buzz has played out. */

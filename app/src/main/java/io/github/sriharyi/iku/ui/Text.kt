@@ -4,6 +4,7 @@ import android.content.res.Resources
 import androidx.annotation.StringRes
 import io.github.sriharyi.iku.R
 import io.github.sriharyi.iku.walk.BuzzStyle
+import io.github.sriharyi.iku.walk.LoggedWalk
 import io.github.sriharyi.iku.walk.Pace
 import java.util.Locale
 
@@ -38,6 +39,9 @@ val BuzzStyle.text: StyleText
         BuzzStyle.LONG_ALARM ->
             StyleText(R.string.style_long_alarm, R.string.style_long_alarm_fast, R.string.style_long_alarm_slow)
     }
+
+val LoggedWalk.walkedMinutes get() = (walkedMs / 60_000).toInt()
+val LoggedWalk.plannedMinutes get() = (plannedMs / 60_000).toInt()
 
 /** Rounded up, so a part counts from 3:00 down to 0:01 and never sits on 0:00. */
 private fun wholeSeconds(ms: Long) = ((ms + 999) / 1000).toInt()

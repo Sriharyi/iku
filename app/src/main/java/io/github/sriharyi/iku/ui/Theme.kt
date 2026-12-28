@@ -41,6 +41,9 @@ private val Light = lightColorScheme(
     outlineVariant = Color(0xFFD5D6D4),
     errorContainer = Color(0xFFFFE9A8),
     onErrorContainer = Color(0xFF4A3800),
+    inverseSurface = Color(0xFF2B2E31),
+    inverseOnSurface = Color(0xFFF1F1EF),
+    inversePrimary = Color(0xFFFF8A47),
 )
 
 private val Dark = darkColorScheme(
@@ -55,6 +58,9 @@ private val Dark = darkColorScheme(
     outlineVariant = Color(0xFF33383C),
     errorContainer = Color(0xFF4A3B0A),
     onErrorContainer = Color(0xFFFFE9A8),
+    inverseSurface = Color(0xFFECEDEE),
+    inverseOnSurface = Color(0xFF1B1D1F),
+    inversePrimary = Color(0xFFB93C08),
 )
 
 @Composable

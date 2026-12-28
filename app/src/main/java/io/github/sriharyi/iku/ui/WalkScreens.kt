@@ -20,7 +20,6 @@ import androidx.compose.foundation.text.BasicText
 import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -61,6 +60,7 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.repeatOnLifecycle
 import io.github.sriharyi.iku.R
+import io.github.sriharyi.iku.walk.LoggedWalk
 import io.github.sriharyi.iku.walk.PART_MS
 import io.github.sriharyi.iku.walk.Pace
 import io.github.sriharyi.iku.walk.Walk
@@ -128,19 +128,7 @@ fun PausedScreen(walk: Walk, onResume: () -> Unit, onEnd: () -> Unit) {
         background = colors.background,
         buttons = {
             MainButton(stringResource(R.string.keep_walking), onResume)
-            TextButton(
-                onClick = onEnd,
-                shape = ButtonShape,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .heightIn(min = 56.dp),
-            ) {
-                Text(
-                    stringResource(R.string.end_walk),
-                    style = MaterialTheme.typography.titleMedium,
-                    color = colors.onSurfaceVariant,
-                )
-            }
+            QuietButton(stringResource(R.string.end_walk), onEnd)
         },
     ) {
         BigTitle(stringResource(R.string.paused))
@@ -189,7 +177,37 @@ fun DoneScreen(walk: Walk, onClose: () -> Unit) = ScreenFrame(
             modifier = Modifier.padding(top = 24.dp),
         )
     }
+    SavedNote()
 }
+
+/** After End walk. The walk is already saved, so leaving the app here keeps it. */
+@Composable
+fun EndedEarlyScreen(logged: LoggedWalk, onKeep: () -> Unit, onDelete: () -> Unit) = ScreenFrame(
+    background = MaterialTheme.colorScheme.background,
+    buttons = {
+        MainButton(stringResource(R.string.keep_walk), onKeep)
+        QuietButton(stringResource(R.string.delete_walk), onDelete)
+    },
+) {
+    BigTitle(stringResource(R.string.walk_ended))
+    Text(
+        stringResource(R.string.minutes_of, logged.walkedMinutes, logged.plannedMinutes),
+        style = MaterialTheme.typography.headlineSmall,
+        color = MaterialTheme.colorScheme.onBackground,
+        textAlign = TextAlign.Center,
+        modifier = Modifier.padding(top = 16.dp),
+    )
+    SavedNote()
+}
+
+@Composable
+private fun SavedNote() = Text(
+    stringResource(R.string.saved_in_log),
+    style = MaterialTheme.typography.bodyLarge,
+    color = MaterialTheme.colorScheme.onSurfaceVariant,
+    textAlign = TextAlign.Center,
+    modifier = Modifier.padding(top = 24.dp),
+)
 
 @Composable
 private fun BigTitle(text: String) = Text(

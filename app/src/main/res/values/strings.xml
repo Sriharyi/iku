@@ -94,6 +94,23 @@
     <string name="done_summary">%1$s, %2$s</string>
     <string name="done_cool_down">You finished fast. Walk slowly for a few minutes to cool down.</string>
     <string name="close">Close</string>
+    <string name="saved_in_log">Saved in your walk log.</string>
+
+    <!-- Walk ended early -->
+    <string name="walk_ended">Walk ended</string>
+    <string name="minutes_of">%1$d of %2$d minutes</string>
+    <string name="keep_walk">Keep walk</string>
+    <string name="delete_walk">Delete walk</string>
+
+    <!-- Walk log -->
+    <string name="log_open">Log</string>
+    <string name="log_title">Walk log</string>
+    <string name="log_empty">No walks yet. Walks you finish or end early show up here.</string>
+    <string name="log_early">Ended early, %1$s</string>
+    <string name="delete">Delete</string>
+    <string name="delete_spoken">Delete walk, %1$s</string>
+    <string name="walk_deleted">Walk deleted</string>
+    <string name="undo">Undo</string>
 
     <!-- Notification -->
     <string name="channel_walk">Walk in progress</string>

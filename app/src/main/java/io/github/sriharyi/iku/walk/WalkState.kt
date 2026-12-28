@@ -7,7 +7,9 @@ import kotlinx.coroutines.flow.StateFlow
 sealed interface WalkState {
     data object Ready : WalkState
     data class Active(val walk: Walk) : WalkState
-    data class Done(val walk: Walk) : WalkState
+
+    /** The walk reached its end or was ended early. It is already saved, as [logged]. */
+    data class Done(val walk: Walk, val logged: LoggedWalk) : WalkState
 }
 
 /** The one place the service and the screens share. The service changes it and the screens show it. */

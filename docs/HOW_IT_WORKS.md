@@ -18,7 +18,9 @@ The hard part is that a phone tries to sleep when you lock it, to save battery. 
 | `walk/Buzzer.kt` | Plays a pattern on the phone | The tap on the shoulder |
 | `walk/WalkNotification.kt` | Shows the walk in the notification area | A name badge |
 | `walk/WalkState.kt` | Holds what is happening now: ready, walking or done | A shared whiteboard |
-| `ui/` | Draws the five screens | The face |
+| `walk/LoggedWalk.kt` | Describes one walk that is over | One line in a diary |
+| `walk/WalkLog.kt` | Keeps the walks on your phone | The diary |
+| `ui/` | Draws the seven screens | The face |
 | `PhoneChecks.kt` | Warns you if a phone setting would block the buzz | A safety check |
 | `Choices.kt` | Remembers your walk length, first pace and buzz style | A sticky note |
 
@@ -61,6 +63,14 @@ The notification has a Pause button too. On the lock screen it asks you to unloc
 
 Android stops an app's vibration when you press the power button. If that cuts a signal short, Iku waits half a second and plays it again from the start, so you always feel the whole signal.
 
+## How the walk log works
+
+When a walk is over, Iku writes down when it started, how long you walked and how many rounds you did. Pauses don't matter: a walk with a pause still counts, and the paused time is left out.
+
+A walk you end early is saved too, before Iku asks whether to keep it. That way nothing is lost if you put the phone away without answering. Under 1 minute, nothing is saved, because that was probably a mistake.
+
+Deleting a walk happens at once, with an Undo button for a few seconds.
+
 ## Why the timer shows on the lock screen
 
 Many phones hide "silent" notifications when they are locked. Iku's is a normal one with its sound and vibration turned off: you can see it, but only the walking signals buzz.
@@ -69,4 +79,4 @@ Android 14 and later let you swipe it away. That hides the timer but does not st
 
 ## How we know it works
 
-`WalkTest.kt` is a list of small automatic checks, such as "at exactly 3 minutes, the pace changes". They run in a moment, every time the code changes, on GitHub too. They cover the start, every change, a pause and the finish, for all three lengths, started slow and started fast. `BuzzStyleTest.kt` checks that fast, slow and done are never alike in any style.
+`WalkTest.kt` is a list of small automatic checks, such as "at exactly 3 minutes, the pace changes". They run in a moment, every time the code changes, on GitHub too. They cover the start, every change, a pause and the finish, for all three lengths, started slow and started fast. `LoggedWalkTest.kt` checks what the log saves. `BuzzStyleTest.kt` checks that fast, slow and done are never alike in any style.

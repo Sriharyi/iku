@@ -22,8 +22,8 @@ android {
         applicationId = "io.github.sriharyi.iku"
         minSdk = 26
         targetSdk = 36
-        versionCode = 4
-        versionName = "1.2.0"
+        versionCode = 5
+        versionName = "1.3.0"
     }
 
     signingConfigs {
@@ -67,4 +67,6 @@ dependencies {
     implementation("androidx.lifecycle:lifecycle-runtime-compose:2.11.1")
 
     testImplementation("junit:junit:4.13.2")
+    // Android has this built in, but not in tests on a computer.
+    testImplementation("org.json:json:20250517")
 }

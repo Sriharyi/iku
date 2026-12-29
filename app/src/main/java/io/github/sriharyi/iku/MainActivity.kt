@@ -1,177 +1,258 @@
 package io.github.sriharyi.iku
 
 import android.Manifest
+import android.content.ActivityNotFoundException
+import android.content.Intent
 import android.content.pm.PackageManager
+import android.net.Uri
 import android.os.Build
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.activity.result.contract.ActivityResultContracts.RequestMultiplePermissions
 import androidx.activity.result.contract.ActivityResultContracts.RequestPermission
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
-import androidx.compose.material3.SnackbarDuration
-import androidx.compose.material3.SnackbarHost
-import androidx.compose.material3.SnackbarHostState
-import androidx.compose.material3.SnackbarResult
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import androidx.core.view.WindowCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import io.github.sriharyi.iku.logic.BuzzStyle
+import io.github.sriharyi.iku.logic.Pace
+import io.github.sriharyi.iku.logic.Route
+import io.github.sriharyi.iku.logic.SavedWalk
+import io.github.sriharyi.iku.logic.WalkKind
+import io.github.sriharyi.iku.ui.DetailScreen
 import io.github.sriharyi.iku.ui.DoneScreen
-import io.github.sriharyi.iku.ui.EndedEarlyScreen
+import io.github.sriharyi.iku.ui.FreeScreen
+import io.github.sriharyi.iku.ui.HomeScreen
 import io.github.sriharyi.iku.ui.IkuTheme
+import io.github.sriharyi.iku.ui.IntervalScreen
+import io.github.sriharyi.iku.ui.LocationScreen
 import io.github.sriharyi.iku.ui.LogScreen
-import io.github.sriharyi.iku.ui.PausedScreen
-import io.github.sriharyi.iku.ui.ReadyScreen
-import io.github.sriharyi.iku.ui.StyleScreen
-import io.github.sriharyi.iku.ui.WalkingScreen
-import io.github.sriharyi.iku.walk.Buzzer
-import io.github.sriharyi.iku.walk.LoggedWalk
-import io.github.sriharyi.iku.walk.WalkLog
-import io.github.sriharyi.iku.walk.WalkNotification
+import io.github.sriharyi.iku.ui.MessageBar
+import io.github.sriharyi.iku.ui.PhoneProblem
+import io.github.sriharyi.iku.ui.SettingsScreen
+import io.github.sriharyi.iku.ui.colors
+import io.github.sriharyi.iku.walk.FreeWalkService
+import io.github.sriharyi.iku.walk.Notice
+import io.github.sriharyi.iku.walk.Notifications
+import io.github.sriharyi.iku.walk.Signals
 import io.github.sriharyi.iku.walk.WalkService
 import io.github.sriharyi.iku.walk.WalkSession
 import io.github.sriharyi.iku.walk.WalkState
-import kotlinx.coroutines.launch
+import io.github.sriharyi.iku.walk.bringBackWalk
+import kotlinx.coroutines.delay
 
 /** The screens to choose from while no walk is on. */
-private enum class Page { READY, STYLE, LOG }
+private enum class Page { HOME, LOG, DETAIL, SETTINGS, LOCATION }
+
+private class Deleted(val walk: SavedWalk, val route: Route)
 
 class MainActivity : ComponentActivity() {
-    private val choices by lazy { Choices(this) }
-    private val log by lazy { WalkLog.of(this) }
-    private val buzzer by lazy { Buzzer(this) }
-    private var blocker by mutableStateOf<Int?>(null)
+    private val choices by lazy { iku.choices }
+    private val history by lazy { iku.history }
+    private val signals by lazy { Signals(this, choices) }
+    private var problem by mutableStateOf<PhoneProblem?>(null)
+    private var page by mutableStateOf(Page.HOME)
+    private var locationBlocked by mutableStateOf(false)
 
     // The walk starts whatever the answer is: a refusal only hides the notification.
-    private val askForNotifications = registerForActivityResult(RequestPermission()) {
-        startWalkService()
+    private val askForNotifications = registerForActivityResult(RequestPermission()) { startWalk() }
+
+    private val askForLocation = registerForActivityResult(RequestMultiplePermissions()) {
+        when {
+            FreeWalkService.hasGpsPermission(this) -> {
+                page = Page.HOME
+                start()
+            }
+            // Android no longer shows its question, so the only way left is the phone's settings.
+            !shouldShowRequestPermissionRationale(Manifest.permission.ACCESS_FINE_LOCATION) -> locationBlocked = true
+        }
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        page = savedInstanceState?.getString("page")?.let(Page::valueOf)?.takeIf { it != Page.DETAIL } ?: Page.HOME
         enableEdgeToEdge()
+        setContent { IkuTheme { Content() } }
+    }
 
-        setContent {
-            IkuTheme {
-                var page by rememberSaveable { mutableStateOf(Page.READY) }
-                val state by WalkSession.state.collectAsStateWithLifecycle()
-                val walks by log.walks.collectAsStateWithLifecycle()
-                val messages = remember { SnackbarHostState() }
-                val scope = rememberCoroutineScope()
+    override fun onSaveInstanceState(outState: Bundle) {
+        super.onSaveInstanceState(outState)
+        outState.putString("page", page.name)
+    }
 
-                val delete = { walk: LoggedWalk ->
-                    log.delete(walk)
-                    // Deleting a second walk replaces the first one's message.
-                    messages.currentSnackbarData?.dismiss()
-                    scope.launch {
-                        val answer = messages.showSnackbar(
-                            message = getString(R.string.walk_deleted),
-                            actionLabel = getString(R.string.undo),
-                            duration = SnackbarDuration.Long,
-                        )
-                        if (answer == SnackbarResult.ActionPerformed) log.add(walk)
-                    }
-                    Unit
-                }
+    @Composable
+    private fun Content() {
+        val state by WalkSession.state.collectAsStateWithLifecycle()
+        val saved by history.state.collectAsStateWithLifecycle()
+        val notice by WalkSession.notice.collectAsStateWithLifecycle()
+        var deleted by remember { mutableStateOf<Deleted?>(null) }
+        var openId by rememberSaveable { mutableStateOf<String?>(null) }
+        val weeks = history.weeks(saved)
 
-                when (val now = state) {
-                    WalkState.Ready -> when (page) {
-                        Page.READY -> ReadyScreen(
-                            length = choices.length,
-                            first = choices.first,
-                            style = choices.style,
-                            blocker = blocker,
-                            onLength = { choices.length = it },
-                            onFirst = { choices.first = it },
-                            onTry = { buzzer.play(choices.style.pattern(it)) },
-                            onChangeStyle = { page = Page.STYLE },
+        val slowOrDark = (state as? WalkState.Interval)?.walk?.takeIf { !it.isPaused }
+            ?.let { it.progress(android.os.SystemClock.elapsedRealtime()).pace == Pace.SLOW } ?: false
+        val lightIcons = colors.isDark || slowOrDark
+        SideEffect {
+            WindowCompat.getInsetsController(window, window.decorView).run {
+                isAppearanceLightStatusBars = !lightIcons
+                isAppearanceLightNavigationBars = !lightIcons
+            }
+        }
+
+        val delete = { walk: SavedWalk ->
+            deleted = Deleted(walk, history.delete(walk))
+            page = Page.LOG
+        }
+        when (val now = state) {
+            is WalkState.Interval -> IntervalScreen(
+                now.walk,
+                onPause = { WalkService.pause(this) },
+                onResume = { WalkService.resume(this) },
+                onEnd = { WalkService.end(this) },
+            )
+            is WalkState.Free -> FreeScreen(now) { FreeWalkService.finish(this, it) }
+            is WalkState.Done -> {
+                val close = { page = Page.HOME; WalkSession.closeDone() }
+                BackHandler(onBack = close)
+                val route = remember(now) { iku.store.route(now.walk.id) }
+                DoneScreen(now, route, weeks, choices, close)
+            }
+            WalkState.Ready -> {
+                val home = { page = Page.HOME; signals.stop(); problem = findProblem(this) }
+                BackHandler(page != Page.HOME) { if (page == Page.DETAIL) page = Page.LOG else home() }
+                when (page) {
+                    Page.HOME -> {
+                        LaunchedEffect(choices.kind) { problem = findProblem(this@MainActivity) }
+                        HomeScreen(
+                            choices, weeks, problem,
+                            onProblem = { problem?.let(::fix) },
                             onLog = { page = Page.LOG },
-                            onStart = {
-                                messages.currentSnackbarData?.dismiss()
-                                startWalk()
-                            },
+                            onSettings = { page = Page.SETTINGS },
+                            onStart = ::start,
                         )
-                        Page.STYLE -> {
-                            val close = { page = Page.READY; buzzer.stop() }
-                            BackHandler(onBack = close)
-                            StyleScreen(
-                                style = choices.style,
-                                onStyle = { choices.style = it },
-                                onTry = { buzzer.play(it.sample) },
-                                onDone = close,
-                            )
-                        }
-                        Page.LOG -> {
-                            val close = { page = Page.READY }
-                            BackHandler(onBack = close)
-                            LogScreen(walks = walks, onDelete = delete, onDone = close)
+                    }
+                    Page.LOG -> LogScreen(saved.walks, weeks, { openId = it.id; page = Page.DETAIL }, delete, home)
+                    Page.DETAIL -> {
+                        val walk = saved.walks.find { it.id == openId }
+                        if (walk == null) {
+                            LaunchedEffect(Unit) { page = Page.LOG }
+                        } else {
+                            val route = remember(walk.id) { iku.store.route(walk.id) }
+                            DetailScreen(walk, route, { delete(walk) }, { page = Page.LOG })
                         }
                     }
-                    is WalkState.Active ->
-                        if (now.walk.isPaused) {
-                            PausedScreen(
-                                walk = now.walk,
-                                onResume = { WalkService.resume(this) },
-                                onEnd = { WalkService.end(this) },
-                            )
-                        } else {
-                            WalkingScreen(walk = now.walk, onPause = { WalkService.pause(this) })
-                        }
-                    is WalkState.Done ->
-                        if (now.logged.endedEarly) {
-                            EndedEarlyScreen(
-                                logged = now.logged,
-                                onKeep = WalkSession::closeDone,
-                                onDelete = {
-                                    WalkSession.closeDone()
-                                    delete(now.logged)
-                                },
-                            )
-                        } else {
-                            DoneScreen(walk = now.walk, onClose = WalkSession::closeDone)
-                        }
+                    Page.SETTINGS -> SettingsScreen(
+                        choices,
+                        styles = BuzzStyle.entries.filter { !it.needsStrength || signals.buzzer.hasStrength },
+                        style = signals.style,
+                        onGoal = history::changeGoal,
+                        onTry = signals::play,
+                        onPrivacy = { open(Intent(Intent.ACTION_VIEW, Uri.parse(PRIVACY))) },
+                        onBack = home,
+                    )
+                    Page.LOCATION -> LocationScreen(
+                        locationBlocked,
+                        onAllow = {
+                            if (locationBlocked) open(appSettings(this)) else askForLocation.launch(LOCATION)
+                        },
+                        onWithout = {
+                            page = Page.HOME
+                            choices.askedLocation = true
+                            start()
+                        },
+                        onBack = home,
+                    )
                 }
+            }
+        }
 
-                // Above the main button, so Undo is never where Start walking was a moment ago.
-                Box(
-                    contentAlignment = Alignment.BottomCenter,
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .safeDrawingPadding()
-                        .padding(bottom = 88.dp),
-                ) {
-                    SnackbarHost(messages)
-                }
+        val text = deleted?.let { R.string.walk_deleted } ?: when (notice) {
+            Notice.TOO_SHORT -> R.string.too_short
+            Notice.NOT_SAVED -> R.string.not_saved
+            null -> null
+        }
+        LaunchedEffect(deleted, notice) {
+            delay(6_000)
+            deleted = null
+            WalkSession.notice.value = null
+        }
+        if (text != null) {
+            // Above the main button, so nobody taps Undo when they mean to start.
+            Box(
+                Modifier.fillMaxSize().safeDrawingPadding().padding(start = 16.dp, end = 16.dp, bottom = 100.dp),
+                contentAlignment = Alignment.BottomCenter,
+            ) {
+                MessageBar(getString(text), if (deleted != null) getString(R.string.undo) else null, {
+                    deleted?.let { history.restore(it.walk, it.route) }
+                    deleted = null
+                })
             }
         }
     }
 
-    override fun onResume() {
-        super.onResume()
-        blocker = findBlocker(this)
-        // The walker may have swiped the timer away. Opening the app is a sign they want it back.
-        (WalkSession.state.value as? WalkState.Active)?.let { WalkNotification(this).update(it.walk) }
+    override fun onStart() {
+        super.onStart()
+        bringBackWalk(this)
+        Notifications(this).cancel(Notifications.REMINDER)
+        history.refresh()
     }
 
-    private fun startWalk() {
+    override fun onResume() {
+        super.onResume()
+        problem = findProblem(this)
+        locationBlocked = locationBlocked && !FreeWalkService.hasGpsPermission(this)
+    }
+
+    private fun start() {
+        val free = choices.kind == WalkKind.FREE
+        if (free && !choices.askedLocation && FreeWalkService.hasGps(this) && !FreeWalkService.hasGpsPermission(this)) {
+            page = Page.LOCATION
+            return
+        }
         val permission = Manifest.permission.POST_NOTIFICATIONS
         val ask = Build.VERSION.SDK_INT >= 33 &&
             checkSelfPermission(permission) != PackageManager.PERMISSION_GRANTED &&
             // True once the walker has said no, so they are not asked again.
             !shouldShowRequestPermissionRationale(permission)
-        if (ask) askForNotifications.launch(permission) else startWalkService()
+        if (ask) askForNotifications.launch(permission) else startWalk()
     }
 
-    private fun startWalkService() = WalkService.start(this, choices.length, choices.first, choices.style)
+    private fun startWalk() {
+        signals.stop()
+        if (choices.kind == WalkKind.FREE) FreeWalkService.start(this, gps = true) else WalkService.start(this)
+    }
+
+    private fun fix(problem: PhoneProblem) {
+        if (problem == PhoneProblem.WAS_STOPPED) choices.wasStopped = false
+        settingsFor(this, problem)?.let(::open) ?: run { page = Page.SETTINGS }
+    }
+
+    private fun open(intent: Intent) {
+        try {
+            startActivity(intent)
+        } catch (_: ActivityNotFoundException) {
+            // This phone has no such screen, and there is nothing else to offer.
+        }
+    }
+
+    private companion object {
+        const val PRIVACY = "https://github.com/Sriharyi/iku/blob/main/PRIVACY.md"
+        val LOCATION = arrayOf(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION)
+    }
 }

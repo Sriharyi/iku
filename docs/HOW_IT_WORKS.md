@@ -12,17 +12,19 @@ The hard part is that a phone tries to sleep when you lock it, to save battery. 
 
 | File | Its job | Like |
 |---|---|---|
-| `walk/Walk.kt` | Works out which part of the walk you are in | The rule book |
-| `walk/WalkService.kt` | Runs the walk while the phone is locked | The friend with the stopwatch |
-| `walk/BuzzStyle.kt` | Lists the 9 buzz styles, as buzz and gap lengths | A songbook |
-| `walk/Buzzer.kt` | Plays a pattern on the phone | The tap on the shoulder |
-| `walk/WalkNotification.kt` | Shows the walk in the notification area | A name badge |
-| `walk/WalkState.kt` | Holds what is happening now: ready, walking or done | A shared whiteboard |
-| `walk/LoggedWalk.kt` | Describes one walk that is over | One line in a diary |
-| `walk/WalkLog.kt` | Keeps the walks on your phone | The diary |
-| `ui/` | Draws the seven screens | The face |
-| `PhoneChecks.kt` | Warns you if a phone setting would block the buzz | A safety check |
-| `Choices.kt` | Remembers your walk length, first pace and buzz style | A sticky note |
+| `logic/Walk.kt` | Works out which part of an interval walk you are in | The rule book |
+| `logic/FreeWalk.kt` | Turns GPS readings into time, distance and a route | The map maker |
+| `logic/Weeks.kt` | Adds up weeks, the goal and the streak | The calendar on the wall |
+| `logic/BuzzStyle.kt` | Lists the 5 buzz styles, with their tones | A songbook |
+| `walk/WalkService.kt` | Runs an interval walk while the phone is locked | The friend with the stopwatch |
+| `walk/FreeWalkService.kt` | Listens to GPS during a free walk | The friend with the map |
+| `walk/Buzzer.kt`, `walk/Beeper.kt` | Play a buzz, and a tone | The tap on the shoulder |
+| `walk/Notifications.kt` | Shows the walk outside the app, and the reminders | A name badge |
+| `walk/WalkState.kt` | Holds what is happening now | A shared whiteboard |
+| `data/Store.kt` | Keeps the walks on your phone | The diary |
+| `data/Choices.kt` | Remembers your choices | A sticky note |
+| `ui/` | Draws the screens | The face |
+| `PhoneChecks.kt` | Tells you if a phone setting would get in the way | A safety check |
 
 ## Why the timer never drifts
 
@@ -45,7 +47,7 @@ The original Japanese study walked 3 minutes slow, then 3 minutes fast, so Iku s
 
 ## How a buzz style works
 
-A style is only a list of numbers. `800, 250, 800` means buzz for 800 milliseconds, rest for 250, buzz for 800. Each style has one list for fast and one for slow. The "walk done" buzz is the same in all of them, so you learn it once.
+A style is only a list of numbers. `700, 500, 700` means buzz for 700 milliseconds, rest for 500, buzz for 700. Each style has one list for fast and one for slow. The "walk done" buzz is the same in all of them, so you learn it once.
 
 There is no way to build your own pattern, on purpose: two buzzes that feel the same in a pocket would make the timer useless.
 
@@ -55,19 +57,29 @@ Android ignores most vibrations from an app you are not looking at. Alarms are a
 
 ## Why pausing takes a hold
 
-In your hand or pocket, the screen gets touched by accident. A tap does nothing. Holding for 0.7 seconds pauses. People who use TalkBack, Android's screen reader, use its normal double tap instead.
+In your hand or pocket, the screen gets touched by accident. A tap does nothing. Holding for 1 second pauses. People who use TalkBack, Android's screen reader, use its normal double tap instead.
 
-The notification has a Pause button too. On the lock screen it asks you to unlock the phone first, for the same reason. Phones older than Android 12 can't do that, so there you pause in the app.
+The notification has no buttons, for the same reason. A tap on it opens Iku.
 
 ## Locking the phone during a buzz
 
 Android stops an app's vibration when you press the power button. If that cuts a signal short, Iku waits half a second and plays it again from the start, so you always feel the whole signal.
 
+## How a free walk works
+
+GPS is never exact. Even when you stand still, it says you wander around by a few metres. If Iku simply added up every step GPS reports, a rest on a bench would become a walk.
+
+So Iku asks: did you stay inside a small circle for about 14 seconds? Then you are resting, and it goes back to the moment you stopped. To start again, you must really move away. One reading in an impossible place is ignored. In a tunnel, Iku waits, and draws a straight line when GPS comes back.
+
+If you forget to finish, Iku reminds you after 15 minutes. It never ends the walk itself, but it offers to end it where you stopped.
+
 ## How the walk log works
 
 When a walk is over, Iku writes down when it started, how long you walked and how many rounds you did. Pauses don't matter: a walk with a pause still counts, and the paused time is left out.
 
-A walk you end early is saved too, before Iku asks whether to keep it. That way nothing is lost if you put the phone away without answering. Under 1 minute, nothing is saved, because that was probably a mistake.
+A walk you end early is saved too. Under 1 minute, nothing is saved, because that was probably a mistake.
+
+The walk is also written down while it is still going on. If the phone stops Iku or restarts, the walk is still there when you open Iku again.
 
 Deleting a walk happens at once, with an Undo button for a few seconds.
 
@@ -79,4 +91,6 @@ Android 14 and later let you swipe it away. That hides the timer but does not st
 
 ## How we know it works
 
-`WalkTest.kt` is a list of small automatic checks, such as "at exactly 3 minutes, the pace changes". They run in a moment, every time the code changes, on GitHub too. They cover the start, every change, a pause and the finish, for all three lengths, started slow and started fast. `LoggedWalkTest.kt` checks what the log saves. `BuzzStyleTest.kt` checks that fast, slow and done are never alike in any style.
+`WalkTest.kt` is a list of small automatic checks, such as "at exactly 3 minutes, the pace changes". They run in a moment, every time the code changes, on GitHub too. Others check the buzz styles, the weeks, the backup file and the free walk.
+
+`FreeWalkTest.kt` makes up walks on the computer. It knows the true path, adds the kind of mistakes a real GPS makes, and checks that Iku still finds the right distance. It does that 40 times for each kind of walk, with different mistakes each time.

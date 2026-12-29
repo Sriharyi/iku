@@ -8,26 +8,34 @@ import android.os.VibrationAttributes
 import android.os.VibrationEffect
 import android.os.Vibrator
 import android.os.VibratorManager
+import io.github.sriharyi.iku.logic.Cue
 
-/** Plays buzz patterns, from [BuzzStyle]. */
+/** Plays a [Cue] on the vibrator. */
 class Buzzer(context: Context) {
     private val vibrator: Vibrator =
         if (Build.VERSION.SDK_INT >= 31) {
             context.getSystemService(VibratorManager::class.java).defaultVibrator
         } else {
+            @Suppress("DEPRECATION")
             context.getSystemService(Vibrator::class.java)
         }
 
-    private var playing = longArrayOf()
+    private var playing: Cue? = null
     private var playingUntil = 0L
 
     val canVibrate: Boolean get() = vibrator.hasVibrator()
+    val hasStrength: Boolean get() = vibrator.hasAmplitudeControl()
 
-    fun play(pattern: LongArray, delayMs: Long = 0) {
-        playing = pattern
-        playingUntil = SystemClock.elapsedRealtime() + delayMs + pattern.sum()
+    fun play(cue: Cue, delayMs: Long = 0) {
+        playing = cue
+        playingUntil = SystemClock.elapsedRealtime() + delayMs + cue.lengthMs
+        val wave = cue.waveform(delayMs)
         // -1 means play it once.
-        val effect = VibrationEffect.createWaveform(longArrayOf(delayMs) + pattern, -1)
+        val effect = if (hasStrength) {
+            VibrationEffect.createWaveform(wave.timings, wave.amplitudes, -1)
+        } else {
+            VibrationEffect.createWaveform((listOf(delayMs) + cue.times).toLongArray(), -1)
+        }
         // Alarm usage, because Android drops other vibrations from an app in the background.
         if (Build.VERSION.SDK_INT >= 33) {
             vibrator.vibrate(effect, VibrationAttributes.createForUsage(VibrationAttributes.USAGE_ALARM))
@@ -46,9 +54,10 @@ class Buzzer(context: Context) {
      * Returns how long the new one takes, or 0 if nothing was cut.
      */
     fun replayIfCut(): Long {
-        if (SystemClock.elapsedRealtime() >= playingUntil) return 0
-        play(playing, REPLAY_GAP_MS)
-        return REPLAY_GAP_MS + playing.sum()
+        val cue = playing
+        if (cue == null || SystemClock.elapsedRealtime() >= playingUntil) return 0
+        play(cue, REPLAY_GAP_MS)
+        return REPLAY_GAP_MS + cue.lengthMs
     }
 
     fun stop() {

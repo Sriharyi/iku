@@ -2,84 +2,210 @@
 <resources>
     <string name="app_name">Iku</string>
 
-    <string name="walk_fast">Walk fast</string>
-    <string name="walk_slow">Walk slow</string>
-
-    <!-- Ready -->
-    <string name="ready_title">How long will you walk?</string>
-    <string name="ready_method_slow">3 minutes slow, then 3 minutes fast, over and over.</string>
-    <string name="ready_method_fast">3 minutes fast, then 3 minutes slow, over and over.</string>
-    <string name="length_minutes">%1$d minutes</string>
+    <!-- Shared -->
+    <string name="slow">Slow</string>
+    <string name="fast">Fast</string>
+    <string name="back">Back</string>
+    <string name="log">Log</string>
+    <string name="settings">Settings</string>
+    <string name="done">Done</string>
+    <string name="undo">Undo</string>
+    <string name="minutes_short">%1$d min</string>
+    <string name="hours_short">%1$d h</string>
+    <string name="hours_minutes_short">%1$d h %2$d min</string>
+    <string name="kilometres">%1$s km</string>
+    <string name="per_km">%1$s min per km</string>
+    <string name="km_per_hour">%1$s km/h</string>
     <plurals name="rounds">
         <item quantity="one">%1$d round</item>
         <item quantity="other">%1$d rounds</item>
     </plurals>
-    <string name="length_short_note">%1$s, a short day</string>
-    <string name="first_title">Which pace first?</string>
-    <string name="first_slow">Slow</string>
-    <string name="first_slow_note">Warms you up</string>
-    <string name="first_fast">Fast</string>
-    <string name="first_fast_note">Ends slow</string>
-    <string name="signals_title">Learn the two buzzes</string>
-    <string name="signals_hint">Tap each one and feel it in your hand.</string>
-    <string name="change_style">Change buzz style</string>
-    <string name="start_walking">Start walking</string>
+    <plurals name="days">
+        <item quantity="one">%1$d day</item>
+        <item quantity="other">%1$d days</item>
+    </plurals>
+    <plurals name="walks">
+        <item quantity="one">%1$d walk</item>
+        <item quantity="other">%1$d walks</item>
+    </plurals>
 
-    <!-- Buzz styles: the name, then what its two buzzes feel like -->
-    <string name="styles_title">Buzz style</string>
-    <string name="styles_hint">Tap Try to feel walk fast, then walk slow. Pick a pair you can tell apart in your pocket.</string>
-    <string name="style_both">Fast: %1$s\nSlow: %2$s</string>
-    <string name="style_try">Try</string>
-    <string name="style_try_spoken">Try %1$s</string>
-    <string name="styles_done">Done</string>
-    <string name="style_classic">Classic</string>
-    <string name="style_classic_fast">5 quick buzzes</string>
-    <string name="style_classic_slow">2 long buzzes</string>
-    <string name="style_footsteps">Footsteps</string>
-    <string name="style_footsteps_fast">6 quick steps</string>
-    <string name="style_footsteps_slow">3 slow steps</string>
-    <string name="style_heartbeat">Heartbeat</string>
-    <string name="style_heartbeat_fast">3 heartbeats</string>
-    <string name="style_heartbeat_slow">1 heartbeat</string>
-    <string name="style_gallop">Gallop</string>
-    <string name="style_gallop_fast">2 gallops</string>
-    <string name="style_gallop_slow">2 long buzzes</string>
-    <string name="style_speed_change">Speed change</string>
-    <string name="style_speed_change_fast">Buzzes speed up</string>
-    <string name="style_speed_change_slow">Buzzes slow down</string>
-    <string name="style_count">Count</string>
-    <string name="style_count_fast">2 short buzzes</string>
-    <string name="style_count_slow">1 short buzz</string>
-    <string name="style_simple">Simple</string>
-    <string name="style_simple_fast">2 short buzzes</string>
-    <string name="style_simple_slow">1 long buzz</string>
-    <string name="style_strong">Strong</string>
-    <string name="style_strong_fast">8 quick buzzes</string>
-    <string name="style_strong_slow">3 long buzzes</string>
-    <string name="style_long_alarm">Long alarm</string>
-    <string name="style_long_alarm_fast">5 seconds of buzzes</string>
-    <string name="style_long_alarm_slow">One 3-second buzz</string>
+    <!-- Home -->
+    <string name="start_walk">Start walk</string>
+    <string name="intervals">Intervals</string>
+    <string name="free_walk">Free walk</string>
+    <string name="beta">Beta</string>
+    <string name="free_about">Walk as long as you like</string>
+    <string name="free_about_more">Iku draws your route and leaves out your rests.</string>
+    <string name="round_fewer">One round fewer</string>
+    <string name="round_more">One round more</string>
 
-    <!-- What on this phone could stop a buzz -->
-    <string name="block_no_vibrator">This device cannot vibrate, so Iku cannot signal you.</string>
-    <string name="block_vibration_off">Vibration is off in your phone settings, so you will not feel any signals.</string>
-    <string name="block_dnd_all">Do Not Disturb is set to block everything, so you will not feel any signals.</string>
-    <string name="block_dnd_some">Do Not Disturb is on. If it blocks alarms, it blocks Iku’s signals too.</string>
-    <string name="block_restricted">Battery use for Iku is set to Restricted, so your phone may stop the walk.</string>
+    <!-- Week and streak -->
+    <string name="first_walk">Your first walk</string>
+    <string name="method_slow">%1$s slow, then %1$s fast. That is one round.</string>
+    <string name="method_fast">%1$s fast, then %1$s slow. That is one round.</string>
+    <string name="method_free">A day counts after 6 minutes of walking.</string>
+    <string name="days_of_goal">%1$d of %2$s this week</string>
+    <string name="days_this_week">%1$s this week</string>
+    <plurals name="starts_streak">
+        <item quantity="one">%1$d day this week starts a streak.</item>
+        <item quantity="other">%1$d days this week starts a streak.</item>
+    </plurals>
+    <string name="week_streak">%1$d-week streak</string>
+    <string name="week_streak_paused">%1$d-week streak, on pause. %2$s</string>
+    <plurals name="days_to_pick_up">
+        <item quantity="one">%1$d more day to pick it up again.</item>
+        <item quantity="other">%1$d more days to pick it up again.</item>
+    </plurals>
+    <string name="streak_words">week streak</string>
+    <string name="on_pause">On pause</string>
+    <string name="on_pause_more">On pause. %1$s</string>
+    <string name="spoken_days">This week: walked on %1$s. Today is %2$s.</string>
+    <string name="spoken_no_days">This week: no walks yet. Today is %1$s.</string>
 
-    <!-- Walking and paused -->
+    <!-- What on this phone could get in the way of a walk -->
+    <string name="problem_vibration_off">Vibration is off on your phone, so you won’t feel the pace change.</string>
+    <string name="problem_no_vibrator">This phone can’t vibrate. Turn on Sound to hear the pace change.</string>
+    <string name="problem_do_not_disturb">Do Not Disturb blocks everything, so you won’t feel the pace change.</string>
+    <string name="problem_both_off">Vibration and Sound are off, so only the screen shows the pace change.</string>
+    <string name="problem_restricted">Battery use for Iku is Restricted, so your phone may stop the walk.</string>
+    <string name="problem_was_stopped">Your phone stopped Iku during a walk. See how to prevent that.</string>
+    <string name="problem_no_gps">This phone has no GPS, so a free walk only counts the time.</string>
+    <string name="problem_gps_not_allowed">Iku may not use your precise location, so a free walk only counts the time.</string>
+    <string name="problem_location_off">Location is off on your phone, so a free walk only counts the time.</string>
+    <string name="problem_battery_saver">Battery Saver may turn GPS off while your screen is off.</string>
+
+    <!-- Interval walk -->
+    <string name="then_slow">then slow</string>
+    <string name="then_fast">then fast</string>
+    <string name="then_done">then done</string>
+    <string name="left_in_total">%1$s left in total</string>
+    <string name="round">Round</string>
+    <string name="round_number">%1$d of %2$d</string>
     <string name="round_of">Round %1$d of %2$d</string>
-    <string name="total_left">%1$s left in total</string>
+    <string name="part_of">Part %1$d of %2$d</string>
     <string name="hold_to_pause">Hold to pause</string>
+    <string name="keep_holding_to_pause">Keep holding to pause</string>
     <string name="pause">Pause</string>
     <string name="paused">Paused</string>
-    <string name="paused_in">%1$s, %2$s left</string>
-    <string name="keep_walking">Keep walking</string>
+    <string name="of_slow_left">of slow left</string>
+    <string name="of_fast_left">of fast left</string>
+    <string name="resume">Resume</string>
+    <string name="ending_saves">Ending now saves %1$s.</string>
+    <string name="nothing_to_save">Nothing to save in the first minute.</string>
     <string name="end_walk">End walk</string>
 
+    <!-- Free walk -->
+    <string name="walking">Walking</string>
+    <string name="resting">Resting</string>
+    <string name="riding">Riding</string>
+    <string name="in_all">%1$s in all</string>
+    <string name="looking_for_gps">Looking for GPS. Your time already counts.</string>
+    <string name="lost_gps">No GPS right now. Your time still counts.</string>
+    <string name="without_gps">Without GPS, only the time counts.</string>
+    <string name="gps_is_off">Location is off on your phone, so only the time counts.</string>
+    <string name="resting_text">Your walking time waits here. It goes on when you walk.</string>
+    <string name="riding_text">Too fast for a walk, so this is left out.</string>
+    <string name="hold_to_finish">Hold to finish</string>
+    <string name="keep_holding_to_finish">Keep holding to finish</string>
+    <string name="finish">Finish</string>
+    <string name="when_stopped">When did you stop?</string>
+    <string name="when_stopped_still">You have not walked since %1$s.</string>
+    <string name="when_stopped_riding">You have been riding since %1$s.</string>
+    <string name="end_at">At %1$s, save %2$s</string>
+    <string name="end_now">Just now, save %1$s</string>
+    <string name="keep_walking">Keep walking</string>
+    <string name="how_long">How long did you walk?</string>
+    <string name="how_long_text">Without GPS, Iku can’t tell when you stopped.</string>
+    <string name="save_time">Save %1$s</string>
+    <string name="less_time">5 minutes less</string>
+    <string name="more_time">5 minutes more</string>
+    <string name="spoken_route">Your route</string>
+
+    <!-- Asking for location -->
+    <string name="location_title">Your route, only on this phone</string>
+    <string name="location_text">A free walk uses GPS to measure your distance and draw your route. Iku has no internet access, so your location can’t be sent anywhere.</string>
+    <string name="location_precise">Please keep “Precise” on. A rough location can’t measure a walk.</string>
+    <string name="location_allow">Allow location</string>
+    <string name="location_open_settings">Open phone settings</string>
+    <string name="location_without">Walk without GPS</string>
+
+    <!-- After a walk -->
+    <string name="walk_done">Walk done</string>
+    <string name="walk_saved">Walk saved</string>
+    <string name="goal_met">Goal met</string>
+    <string name="cool_down">Walk slowly for a few minutes to cool down.</string>
+    <string name="early_counts">You ended early. Today still counts.</string>
+    <string name="early_too_short">You ended early. A day counts after 1 full round.</string>
+    <string name="free_too_short">A day counts after 6 minutes of walking.</string>
+    <plurals name="full_rounds">
+        <item quantity="one">%1$d full round</item>
+        <item quantity="other">%1$d full rounds</item>
+    </plurals>
+    <string name="part_of_a_round">part of a round</string>
+    <string name="too_short">Under a minute, so nothing was saved.</string>
+    <string name="not_saved">Your phone is full, so the walk could not be saved. Free some space, then end it again.</string>
+
+    <!-- Log -->
+    <string name="this_week">This week</string>
+    <string name="walks_title">Walks</string>
+    <string name="no_walks_yet">No walks yet</string>
+    <string name="log_about">Each walk you save shows up here, with your weeks above it.</string>
+    <string name="week_number">Week %1$d</string>
+    <string name="done_of_goal">%1$d of %2$d</string>
+    <string name="time_free_walk">%1$s, free walk</string>
+    <string name="delete_walk">Delete walk</string>
+    <string name="spoken_delete">Delete walk, %1$s, %2$s</string>
+    <string name="walk_deleted">Walk deleted</string>
+    <string name="walking_time">Walking time</string>
+    <string name="full_time">Full time</string>
+    <string name="distance">Distance</string>
+    <string name="pace">Pace</string>
+    <string name="speed">Speed</string>
+    <string name="rounds_title">Rounds</string>
+    <string name="not_measured">Not measured</string>
+
+    <!-- Settings -->
+    <string name="weekly_goal">Weekly goal</string>
+    <string name="weekly_goal_about">Days you want to walk</string>
+    <string name="day_fewer">One day fewer</string>
+    <string name="day_more">One day more</string>
+    <string name="minutes_each">Minutes for each pace</string>
+    <string name="minutes_each_about">1 round is %1$s</string>
+    <string name="minute_fewer">One minute less</string>
+    <string name="minute_more">One minute more</string>
+    <string name="start_with">Start with</string>
+    <string name="vibration">Vibration</string>
+    <string name="buzz_style">Buzz style</string>
+    <string name="sound">Sound</string>
+    <string name="try_slow">Try Slow</string>
+    <string name="try_fast">Try Fast</string>
+    <string name="privacy_policy">Privacy policy</string>
+    <string name="not_medical">For general fitness. Not medical advice.</string>
+
+    <!-- Buzz styles -->
+    <string name="style_simple">Simple</string>
+    <string name="style_simple_slow">One long buzz</string>
+    <string name="style_simple_fast">Three rising buzzes</string>
+    <string name="style_footsteps">Footsteps</string>
+    <string name="style_footsteps_slow">Three slow steps</string>
+    <string name="style_footsteps_fast">Six quick steps</string>
+    <string name="style_heartbeat">Heartbeat</string>
+    <string name="style_heartbeat_slow">One heartbeat</string>
+    <string name="style_heartbeat_fast">Three heartbeats</string>
+    <string name="style_gears">Gears</string>
+    <string name="style_gears_slow">Two long, heavy buzzes</string>
+    <string name="style_gears_fast">Five buzzes that speed up</string>
+    <string name="style_waves">Waves</string>
+    <string name="style_waves_slow">One slow wave</string>
+    <string name="style_waves_fast">Three quick waves</string>
+
     <!-- Read aloud by TalkBack -->
-    <string name="spoken_part_left">%1$s left in this part</string>
-    <string name="spoken_total_left">%1$s left in total</string>
+    <string name="spoken_left">%1$s left</string>
+    <string name="spoken_walked">%1$s walked</string>
+    <plurals name="spoken_hours">
+        <item quantity="one">%1$d hour</item>
+        <item quantity="other">%1$d hours</item>
+    </plurals>
     <plurals name="spoken_minutes">
         <item quantity="one">%1$d minute</item>
         <item quantity="other">%1$d minutes</item>
@@ -89,30 +215,27 @@
         <item quantity="other">%1$d seconds</item>
     </plurals>
 
-    <!-- Walk done -->
-    <string name="walk_done">Walk done</string>
-    <string name="done_summary">%1$s, %2$s</string>
-    <string name="done_cool_down">You finished fast. Walk slowly for a few minutes to cool down.</string>
-    <string name="close">Close</string>
-    <string name="saved_in_log">Saved in your walk log.</string>
-
-    <!-- Walk ended early -->
-    <string name="walk_ended">Walk ended</string>
-    <string name="minutes_of">%1$d of %2$d minutes</string>
-    <string name="keep_walk">Keep walk</string>
-    <string name="delete_walk">Delete walk</string>
-
-    <!-- Walk log -->
-    <string name="log_open">Log</string>
-    <string name="log_title">Walk log</string>
-    <string name="log_empty">No walks yet. Walks you finish or end early show up here.</string>
-    <string name="log_early">Ended early, %1$s</string>
-    <string name="delete">Delete</string>
-    <string name="delete_spoken">Delete walk, %1$s</string>
-    <string name="walk_deleted">Walk deleted</string>
-    <string name="undo">Undo</string>
-
-    <!-- Notification -->
+    <!-- Notifications -->
     <string name="channel_walk">Walk in progress</string>
-    <string name="channel_walk_about">Shows the current part of your walk. It makes no sound.</string>
+    <string name="channel_walk_about">Shows the walk you are on. It makes no sound.</string>
+    <string name="channel_reminder">Reminders during a walk</string>
+    <string name="channel_reminder_about">Asks if you forgot to finish a walk, or to carry on after a restart.</string>
+    <string name="note_left">%1$s, %2$s left</string>
+    <string name="note_chip">%1$s %2$s</string>
+    <string name="note_round">Round %1$d of %2$d.</string>
+    <string name="note_then_slow">Then slow. %1$s</string>
+    <string name="note_then_fast">Then fast. %1$s</string>
+    <string name="note_then_done">Then done. %1$s</string>
+    <string name="note_paused">Paused, %1$s so far</string>
+    <string name="note_slow_left">%1$s of slow left. %2$s</string>
+    <string name="note_fast_left">%1$s of fast left. %2$s</string>
+    <string name="note_doing">%1$s, %2$s</string>
+    <string name="note_walked">%1$s walked.</string>
+    <string name="note_pace">%1$s min per km.</string>
+    <string name="remind_title">Still walking?</string>
+    <string name="remind_still">You have not walked since %1$s. Tap to finish there, or just walk on.</string>
+    <string name="remind_riding">You seem to be riding since %1$s. Tap to finish there, or just walk on.</string>
+    <string name="remind_long">Your walk has been on for %1$s. Tap to finish it, or just walk on.</string>
+    <string name="carry_on_title">Your walk is waiting</string>
+    <string name="carry_on_text">Iku was stopped, but your walk is safe. Tap to carry on.</string>
 </resources>

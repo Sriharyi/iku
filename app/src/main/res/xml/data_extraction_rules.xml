@@ -1,12 +1,14 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Nothing Iku stores leaves the phone. -->
+<!-- Nothing Iku stores leaves the phone by itself. The walker can save a backup file. -->
 <data-extraction-rules>
     <cloud-backup>
         <exclude domain="root" />
         <exclude domain="sharedpref" />
+        <exclude domain="database" />
     </cloud-backup>
     <device-transfer>
         <exclude domain="root" />
         <exclude domain="sharedpref" />
+        <exclude domain="database" />
     </device-transfer>
 </data-extraction-rules>

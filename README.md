@@ -1,18 +1,16 @@
 # Iku
 
-An Android timer for Japanese interval walking: 3 minutes slow, 3 minutes fast. It tells you when to change pace by vibration, so the phone can stay locked in your hand.
+A calm walking app for Android, with two kinds of walk:
 
-- Walks of 18, 30 or 42 minutes
-- Start slow or fast
-- A different buzz for "walk fast", "walk slow" and "walk done", with 9 buzz styles to try and choose from
-- Keeps running with the screen off, with battery saver on, or with the app swiped away
-- No account, no ads, no internet permission, and nothing leaves the phone
+- **Intervals**: Japanese interval walking, 3 minutes slow, then 3 minutes fast. It tells you when to change by vibration, and by sound if you like, so the phone can stay locked.
+- **Free walk (Beta)**: just walk. It measures your time, distance, pace and route with GPS, and leaves out your rests by itself.
+
+Both share one log, one weekly goal and one streak that waits when you miss a week.
+
+No account, no ads, no internet permission. Nothing leaves the phone.
 
 <p>
-  <img src="store/screenshots/1-ready.jpg" width="200" alt="Choosing a walk length">
-  <img src="store/screenshots/2-walk-fast.jpg" width="200" alt="Walk fast screen">
-  <img src="store/screenshots/3-walk-slow.jpg" width="200" alt="Walk slow screen">
-  <img src="store/screenshots/6-buzz-style.jpg" width="200" alt="Choosing a buzz style">
+  <img src="docs/design/1-walk-light.png" width="800" alt="The design of the interval walk screens">
 </p>
 
 ## Try it
@@ -29,6 +27,8 @@ You need JDK 17 and the Android SDK (platform 37.2).
 
 ## Read more
 
+- [Decisions](DECISIONS.md), each with its reason
+- [Five walks to test a beta](docs/TEST_WALKS.md)
 - [How it works](docs/HOW_IT_WORKS.md), explained from the beginning
 - [Releasing a new version](docs/RELEASING.md)
 - [Publishing to Google Play](docs/PUBLISHING.md)

@@ -11,7 +11,7 @@ private const val MINUTE = 60 * SECOND
 
 class WalkTest {
     private fun walk(rounds: Int, first: Pace = Pace.SLOW, paceMinutes: Int = 3) = Walk(
-        rounds, paceMinutes, first, BuzzStyle.CLASSIC,
+        rounds, paceMinutes, first, Cues(BuzzStyle.SIMPLE, vibration = true, sound = false),
         startedAt = START, startedClock = 1_800_000_000_000, day = LocalDate.of(2027, 1, 14),
     )
 

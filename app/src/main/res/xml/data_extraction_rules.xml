@@ -1,12 +1,17 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Nothing Iku stores leaves the phone. -->
+<!-- Android 12 and later -->
 <data-extraction-rules>
+    <!-- Nothing goes into Google's online backup. -->
     <cloud-backup>
         <exclude domain="root" />
+        <exclude domain="file" />
+        <exclude domain="database" />
         <exclude domain="sharedpref" />
+        <exclude domain="external" />
     </cloud-backup>
+    <!-- From an old phone straight to a new one is fine, except for what is only about the old phone. -->
     <device-transfer>
-        <exclude domain="root" />
-        <exclude domain="sharedpref" />
+        <include domain="sharedpref" path="." />
+        <exclude domain="sharedpref" path="this_phone.xml" />
     </device-transfer>
 </data-extraction-rules>

@@ -49,7 +49,7 @@ data class Walk(
     val paceMinutes: Int,
     /** The pace of the first part. The two paces take turns after that. */
     val first: Pace,
-    val style: BuzzStyle,
+    val cues: Cues,
     val startedAt: Long,
     /** The date and time it started, in milliseconds since 1970. The log knows the walk by it. */
     val startedClock: Long,
@@ -73,7 +73,7 @@ data class Walk(
             PlannedSignal(totalMs, Signal.DONE)
 
     /** The pace of a part, counted from 0. */
-    private fun paceOf(part: Int): Pace = if (part % 2 == 0) first else first.other
+    fun paceOf(part: Int): Pace = if (part % 2 == 0) first else first.other
 
     fun elapsed(now: Long): Long = ((pausedAt ?: now) - startedAt - pausedMs).coerceIn(0, totalMs)
 

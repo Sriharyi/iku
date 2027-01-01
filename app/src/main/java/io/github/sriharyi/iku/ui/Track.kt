@@ -8,8 +8,10 @@ import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.PathMeasure
@@ -49,6 +51,29 @@ fun Track(rounds: Int, laps: Float, colors: TrackColors, inside: @Composable () 
     Box {
         Canvas(Modifier.fillMaxSize()) {
             scale(size.width / TRACK_WIDTH, pivot = Offset.Zero) { track(rounds, laps, colors, halves) }
+        }
+        Box(Modifier.middleOfTrack(), contentAlignment = Alignment.Center) { inside() }
+    }
+}
+
+/** Three lanes that nobody has walked on yet. */
+@Composable
+fun EmptyTrack(inside: @Composable () -> Unit) {
+    val quiet = ikuColors.quiet
+    Box {
+        Canvas(Modifier.fillMaxSize()) {
+            scale(size.width / TRACK_WIDTH, pivot = Offset.Zero) {
+                for (lane in 0..2) {
+                    val edge = 12f + lane * 24
+                    drawRoundRect(
+                        quiet,
+                        topLeft = Offset(edge, edge),
+                        size = Size(TRACK_WIDTH - 2 * edge, TRACK_HEIGHT - 2 * edge),
+                        cornerRadius = CornerRadius(TRACK_HEIGHT / 2 - edge),
+                        style = Stroke(21f),
+                    )
+                }
+            }
         }
         Box(Modifier.middleOfTrack(), contentAlignment = Alignment.Center) { inside() }
     }

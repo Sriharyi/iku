@@ -15,22 +15,38 @@ import android.os.PowerManager
 import android.os.SystemClock
 import androidx.core.app.ServiceCompat
 import androidx.core.content.ContextCompat
+import io.github.sriharyi.iku.Choices
+import io.github.sriharyi.iku.CrashReport
+import io.github.sriharyi.iku.ThisPhone
 import java.time.LocalDate
 
-/** Runs the walk and fires every signal at its exact moment, with the screen on or off. */
+/**
+ * Runs the walk, also while the phone is locked. It is a foreground service, so Android keeps it going,
+ * and it holds a wake lock so the signals are on time with the screen off.
+ */
 class WalkService : Service() {
     private val handler = Handler(Looper.getMainLooper())
-    private lateinit var buzzer: Buzzer
-    private lateinit var notifications: WalkNotification
-    private lateinit var notes: WalkNoteStore
+    private val nextSignal = Runnable(::run)
+    private val nextSecond = Runnable(::showTimer)
+    private lateinit var player: CuePlayer
+    private lateinit var notification: WalkNotification
+    private lateinit var phone: ThisPhone
+    private lateinit var power: PowerManager
     private lateinit var wakeLock: PowerManager.WakeLock
 
     private var walk: Walk? = null
     private var lastSignal = -1
 
-    private val screenOff = object : BroadcastReceiver() {
+    /** The walker swiped the timer away. It stays away until they open Iku. */
+    private var timerSwiped = false
+
+    /** The walk that reached its end, while its last buzz plays. */
+    private var finished: WalkState.Done? = null
+
+    private val screen = object : BroadcastReceiver() {
         override fun onReceive(context: Context, intent: Intent) {
-            val replayMs = buzzer.replayIfCut()
+            if (intent.action == Intent.ACTION_SCREEN_ON) return showTimer()
+            val replayMs = player.replayIfCut()
             // The walk is over and only waiting for its last buzz, so wait for the new one instead.
             if (replayMs > 0 && walk == null) stopAfter(replayMs)
         }
@@ -39,66 +55,76 @@ class WalkService : Service() {
     override fun onBind(intent: Intent?): IBinder? = null
 
     override fun onCreate() {
-        buzzer = Buzzer(this)
-        notifications = WalkNotification(this)
-        notes = WalkNoteStore(this)
-        wakeLock = getSystemService(PowerManager::class.java)
-            .newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "iku:walk")
+        player = CuePlayer(this)
+        notification = WalkNotification(this)
+        phone = ThisPhone(this)
+        power = getSystemService(PowerManager::class.java)
+        wakeLock = power.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "iku:walk")
             .apply { setReferenceCounted(false) }
         ContextCompat.registerReceiver(
             this,
-            screenOff,
-            IntentFilter(Intent.ACTION_SCREEN_OFF),
+            screen,
+            IntentFilter(Intent.ACTION_SCREEN_OFF).apply { addAction(Intent.ACTION_SCREEN_ON) },
             ContextCompat.RECEIVER_NOT_EXPORTED,
         )
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         when (intent?.action) {
-            ACTION_START -> start(
-                intent.getIntExtra(EXTRA_ROUNDS, 0),
-                intent.getIntExtra(EXTRA_PACE_MINUTES, 0),
-                Pace.valueOf(intent.getStringExtra(EXTRA_FIRST)!!),
-                BuzzStyle.valueOf(intent.getStringExtra(EXTRA_STYLE)!!),
-            )
+            ACTION_START -> start()
             ACTION_PAUSE -> pause()
             ACTION_RESUME -> resume()
             ACTION_END -> end()
+            ACTION_OPENED -> {
+                timerSwiped = false
+                showTimer()
+            }
+            // If an update crossed the swipe, the timer is back already and goes on counting.
+            ACTION_SWIPED -> timerSwiped = !notification.isShown
         }
-        // A button press that arrives after the walk is over has nothing to act on. The wake lock is
-        // still held while the last buzz plays out, and finish() stops the service after that.
+        // A message that arrives after the walk is over has nothing to act on. The wake lock is still
+        // held while the last buzz plays out, and finish() stops the service after that.
         if (walk == null && !wakeLock.isHeld) stopSelf()
         return START_NOT_STICKY
     }
 
-    private fun start(rounds: Int, paceMinutes: Int, first: Pace, style: BuzzStyle) {
-        val walk = walk ?: Walk(
-            rounds, paceMinutes, first, style,
-            startedAt = SystemClock.elapsedRealtime(),
-            startedClock = System.currentTimeMillis(),
-            day = LocalDate.now(),
-        ).also { lastSignal = -1 }
+    private fun start() {
+        val walk = walk ?: Choices.of(this).let { choices ->
+            Walk(
+                choices.rounds, choices.paceMinutes, choices.first, choices.cues,
+                startedAt = SystemClock.elapsedRealtime(),
+                startedClock = System.currentTimeMillis(),
+                day = LocalDate.now(),
+            )
+        }.also {
+            lastSignal = -1
+            CrashReport.delete(this)
+            notification.hideDone()
+        }
         // Android requires this call after every startForegroundService, even for a repeated tap.
         goForeground(walk)
         update(walk)
         run()
     }
 
-    private fun goForeground(walk: Walk) = ServiceCompat.startForeground(
-        this,
-        WalkNotification.ID,
-        notifications.build(walk),
-        if (Build.VERSION.SDK_INT >= 34) ServiceInfo.FOREGROUND_SERVICE_TYPE_HEALTH else 0,
-    )
+    private fun goForeground(walk: Walk) {
+        timerSwiped = false
+        ServiceCompat.startForeground(
+            this,
+            WalkNotification.ID,
+            notification.build(walk),
+            if (Build.VERSION.SDK_INT >= 34) ServiceInfo.FOREGROUND_SERVICE_TYPE_HEALTH else 0,
+        )
+    }
 
     private fun pause() {
         val walk = walk ?: return
-        handler.removeCallbacksAndMessages(null)
-        buzzer.stop()
+        handler.removeCallbacks(nextSignal)
+        player.stop()
         val now = SystemClock.elapsedRealtime()
         val paused = walk.pause(now)
         update(paused)
-        notes.write(paused.note(now))
+        phone.walk = paused.note(now)
         wakeLock.release()
     }
 
@@ -109,7 +135,7 @@ class WalkService : Service() {
         // A walk that was found again has had no service until now.
         goForeground(resumed)
         update(resumed)
-        notes.write(resumed.note(now))
+        phone.walk = resumed.note(now)
         run()
     }
 
@@ -125,13 +151,13 @@ class WalkService : Service() {
     private fun end() {
         val ended = pausedWalk() ?: return
         walk = null
-        WalkSession.set(save(ended))
+        WalkSession.set(WalkSession.save(this, ended, SystemClock.elapsedRealtime()))
         stopSelf()
     }
 
     /** Fires the signal that is due, if it has not fired yet, then waits for exactly the next one. */
     private fun run() {
-        handler.removeCallbacksAndMessages(null)
+        handler.removeCallbacks(nextSignal)
         val walk = walk ?: return
         if (walk.isPaused) return
 
@@ -142,30 +168,21 @@ class WalkService : Service() {
         val due = walk.dueSignal(now)
         if (due > lastSignal) {
             lastSignal = due
-            buzzer.play(walk.style.pattern(signals[due].signal))
-            if (due == signals.lastIndex) return finish(walk)
-            notes.write(walk.note(now))
-            notifications.update(walk)
+            val buzzMs = player.play(signals[due].signal, walk.cues)
+            if (due == signals.lastIndex) return finish(walk, now, buzzMs)
+            phone.walk = walk.note(now)
+            showTimer()
         }
-        handler.postDelayed(::run, walk.msUntilSignal(due + 1, now))
+        handler.postDelayed(nextSignal, walk.msUntilSignal(due + 1, now))
     }
 
-    private fun finish(finished: Walk) {
+    private fun finish(over: Walk, now: Long, buzzMs: Long) {
         walk = null
-        WalkSession.set(save(finished))
-        stopAfter(finished.style.pattern(Signal.DONE).sum())
-    }
-
-    /** Logs a walk that is over and returns what to show next. */
-    private fun save(over: Walk): WalkState {
-        val now = SystemClock.elapsedRealtime()
-        val logged = over.logged(now)
-        // The order matters. Wherever Iku is stopped here, the walk is found again under the same start
-        // time, so it is never lost and never in the log twice.
-        notes.write(over.note(now))
-        if (logged != null) WalkLog.of(this).add(logged)
-        notes.clear()
-        return if (logged == null) WalkState.Ready else WalkState.Done(over, logged)
+        val state = WalkSession.save(this, over, now)
+        WalkSession.set(state)
+        finished = state as? WalkState.Done
+        finished?.takeIf { !timerSwiped }?.let { notification.showDoneInTimer(it, WalkLog.of(this).week()) }
+        stopAfter(buzzMs)
     }
 
     /** Stays awake until the last buzz has played out. */
@@ -177,40 +194,50 @@ class WalkService : Service() {
     private fun update(walk: Walk) {
         this.walk = walk
         WalkSession.set(WalkState.Active(walk))
-        notifications.update(walk)
+        showTimer()
+    }
+
+    /** Brings the timer up to date, and again every second for as long as the screen is on. */
+    private fun showTimer() {
+        handler.removeCallbacks(nextSecond)
+        val walk = walk ?: return
+        if (timerSwiped) return
+        notification.update(walk)
+        if (walk.isPaused || !power.isInteractive) return
+        // Just after the next full second, so the title never shows a second twice.
+        handler.postDelayed(nextSecond, 1000 - walk.elapsed(SystemClock.elapsedRealtime()) % 1000 + 10)
     }
 
     override fun onDestroy() {
-        unregisterReceiver(screenOff)
+        unregisterReceiver(screen)
         handler.removeCallbacksAndMessages(null)
+        player.stop()
         if (wakeLock.isHeld) wakeLock.release()
         if (walk != null) WalkSession.set(WalkState.Ready)
         getSystemService(NotificationManager::class.java).cancel(WalkNotification.ID)
+        // With Iku open there is nothing to add: the walker is looking at Walk done.
+        finished?.takeIf { !WalkSession.inFront }?.let { notification.showDone(it, WalkLog.of(this).week()) }
     }
 
     companion object {
-        internal const val ACTION_PAUSE = "pause"
-        internal const val ACTION_RESUME = "resume"
+        internal const val ACTION_SWIPED = "swiped"
         private const val ACTION_START = "start"
+        private const val ACTION_PAUSE = "pause"
+        private const val ACTION_RESUME = "resume"
         private const val ACTION_END = "end"
-        private const val EXTRA_ROUNDS = "rounds"
-        private const val EXTRA_PACE_MINUTES = "paceMinutes"
-        private const val EXTRA_FIRST = "first"
-        private const val EXTRA_STYLE = "style"
+        private const val ACTION_OPENED = "opened"
 
-        fun start(context: Context, rounds: Int, paceMinutes: Int, first: Pace, style: BuzzStyle) {
-            context.startForegroundService(
-                intent(context, ACTION_START)
-                    .putExtra(EXTRA_ROUNDS, rounds)
-                    .putExtra(EXTRA_PACE_MINUTES, paceMinutes)
-                    .putExtra(EXTRA_FIRST, first.name)
-                    .putExtra(EXTRA_STYLE, style.name),
-            )
+        /** Starts a walk with the choices that are saved now. */
+        fun start(context: Context) {
+            context.startForegroundService(intent(context, ACTION_START))
         }
 
         fun pause(context: Context) = send(context, ACTION_PAUSE)
         fun resume(context: Context) = send(context, ACTION_RESUME)
         fun end(context: Context) = send(context, ACTION_END)
+
+        /** The walker opened Iku, so a timer that was swiped away may come back. */
+        fun opened(context: Context) = send(context, ACTION_OPENED)
 
         internal fun intent(context: Context, action: String): Intent =
             Intent(context, WalkService::class.java).setAction(action)

@@ -11,11 +11,15 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.waitForUpOrCancellation
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
@@ -188,43 +192,48 @@ fun PausedScreen(walk: Walk, found: Boolean, onResume: () -> Unit, onEnd: () -> 
 @Composable
 fun DoneScreen(done: WalkState.Done, week: Week, onClose: () -> Unit) {
     val logged = done.logged
-    val line = when {
-        done.foundLater -> R.string.iku_was_stopped
-        logged.endedEarly && logged.roundsDone >= 1 -> R.string.ended_early_counts
-        logged.endedEarly -> R.string.ended_early_too_short
-        done.walk.last == Pace.FAST -> R.string.cool_down
-        else -> null
+    val goalMet = done.note.goalMet
+    val first = done.note.walk.first
+    val coolDown = if (!logged.endedEarly && first.other == Pace.FAST) stringResource(R.string.cool_down) else null
+    val minutes = stringResource(R.string.min, logged.walkedMinutes)
+    val rounds = roundsText(logged)
+    val lines = when {
+        done.note.foundLater -> listOf(stringResource(R.string.iku_was_stopped))
+        goalMet -> listOfNotNull(stringResource(R.string.minutes_and_rounds, minutes, rounds), coolDown)
+        logged.endedEarly && logged.counts -> listOf(stringResource(R.string.ended_early_counts))
+        logged.endedEarly -> listOf(stringResource(R.string.ended_early_too_short))
+        else -> listOfNotNull(coolDown)
     }
     SystemBars(plainField)
     TrackScreen(
         field = plainField,
         top = {
-            BigWord(stringResource(if (logged.endedEarly) R.string.walk_saved else R.string.walk_done))
-            if (line != null) {
-                Text(
-                    stringResource(line),
-                    style = IkuText.label.copy(lineBreak = LineBreak.Heading),
-                    modifier = Modifier.padding(top = 4.dp),
-                )
-            }
+            BigWord(
+                stringResource(
+                    when {
+                        goalMet -> R.string.goal_met
+                        logged.endedEarly -> R.string.walk_saved
+                        else -> R.string.walk_done
+                    },
+                ),
+            )
+            if (lines.isNotEmpty()) Spacer(Modifier.height(4.dp))
+            lines.forEach { Text(it, style = IkuText.label.copy(lineBreak = LineBreak.Heading)) }
         },
         track = {
-            val colors = ikuColors
-            Track(
-                logged.rounds,
-                laps = logged.rounds * logged.walkedMs.toFloat() / logged.plannedMs,
-                TrackColors(
-                    colors.mark(done.walk.first), colors.mark(done.walk.last), colors.quiet, colors.background,
-                ),
-            ) {
-                Words {
-                    Text(stringResource(R.string.min, logged.walkedMinutes), style = IkuText.big)
-                    val rounds = when {
-                        !logged.endedEarly -> pluralStringResource(R.plurals.rounds, logged.rounds, logged.rounds)
-                        logged.roundsDone == 0 -> stringResource(R.string.part_of_a_round)
-                        else -> pluralStringResource(R.plurals.full_rounds, logged.roundsDone, logged.roundsDone)
+            if (goalMet) {
+                WeekCount(week.streak)
+            } else {
+                val colors = ikuColors
+                Track(
+                    logged.rounds,
+                    laps = logged.rounds * logged.walkedMs.toFloat() / logged.plannedMs,
+                    TrackColors(colors.mark(first), colors.mark(first.other), colors.quiet, colors.background),
+                ) {
+                    Words {
+                        Text(minutes, style = IkuText.big)
+                        Text(rounds, style = IkuText.small, color = colors.softInk)
                     }
-                    Text(rounds, style = IkuText.small, color = colors.softInk)
                 }
             }
         },
@@ -234,6 +243,29 @@ fun DoneScreen(done: WalkState.Done, week: Week, onClose: () -> Unit) {
         },
         bottom = { MainButton(stringResource(R.string.done), Modifier.padding(top = 28.dp), onClose) },
     )
+}
+
+/** The number of weeks as big as the time on a walk, for the walk that met the weekly goal. */
+@Composable
+private fun WeekCount(weeks: Int) {
+    val spoken = stringResource(R.string.streak, weeks)
+    Row(
+        horizontalArrangement = Arrangement.spacedBy(20.dp),
+        modifier = Modifier
+            .fillMaxSize()
+            .wrapContentSize(Alignment.CenterStart)
+            .shrinkToFit()
+            .clearAndSetSemantics { contentDescription = spoken },
+    ) {
+        BigNumber(weeks, 224.dp, gap = 12.dp, ikuColors.ink, ikuColors.background)
+        Text(
+            stringResource(R.string.week_streak_two_lines),
+            style = IkuText.big,
+            modifier = Modifier
+                .align(Alignment.Bottom)
+                .offset(y = 6.dp),
+        )
+    }
 }
 
 /** Slow, Fast, Paused, Walk done: as big as it can be on one line. TalkBack says it when it changes. */

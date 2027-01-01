@@ -2,5 +2,9 @@
 <resources>
     <color name="window">#FFFFFFFF</color>
     <color name="icon_background">#FF10513A</color>
-    <color name="notification">#FF10513A</color>
+
+    <!-- For the notification. The screens have theirs in Theme.kt -->
+    <color name="slow">#FF10513A</color>
+    <color name="fast">#FFFF8A4C</color>
+    <color name="runner">#FF000000</color>
 </resources>

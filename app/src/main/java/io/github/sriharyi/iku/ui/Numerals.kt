@@ -3,6 +3,7 @@ package io.github.sriharyi.iku.ui
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
@@ -18,6 +19,8 @@ import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
 import io.github.sriharyi.iku.R
 
 /** The numerals 0 to 9. Each is one line, in a box of 104 by 224. */
@@ -58,10 +61,38 @@ fun BigTime(leftMs: Long, ink: Color, background: Color, modifier: Modifier = Mo
     }
 }
 
-/** Three lines over each other, each one narrower, leave three lanes. */
-private fun DrawScope.numeral(digit: Int, x: Float, ink: Color, background: Color) = translate(left = x) {
+/**
+ * A whole number, as high as [height]. Below 120 it has two lanes instead of three, which stay clear when
+ * small. TalkBack doesn't read it, so the words next to it have to.
+ */
+@Composable
+fun BigNumber(number: Int, height: Dp, gap: Dp, ink: Color, background: Color) {
+    val digits = number.toString().map(Char::digitToInt)
+    val width = height * (104f / HEIGHT)
+    Canvas(Modifier.size(width * digits.size + gap * (digits.size - 1), height)) {
+        scale(size.height / HEIGHT, pivot = Offset.Zero) {
+            val step = 104f + gap / height * HEIGHT
+            digits.forEachIndexed { i, digit ->
+                numeral(digit, i * step, ink, background, if (height < 120.dp) twoLanes else threeLanes)
+            }
+        }
+    }
+}
+
+// How wide each line is that is drawn over the one before it, in turn in the ink and in the background.
+private val threeLanes = listOf(34f, 14f, 8.5f)
+private val twoLanes = listOf(34f, 6f)
+
+private fun DrawScope.numeral(
+    digit: Int,
+    x: Float,
+    ink: Color,
+    background: Color,
+    lines: List<Float> = threeLanes,
+) = translate(left = x) {
     val path = numerals[digit]
-    listOf(34f to ink, 14f to background, 8.5f to ink).forEach { (width, color) ->
+    lines.forEachIndexed { i, width ->
+        val color = if (i % 2 == 0) ink else background
         drawPath(path, color, style = Stroke(width, cap = StrokeCap.Butt, join = StrokeJoin.Miter))
     }
 }

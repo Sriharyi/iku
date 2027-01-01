@@ -1,47 +1,104 @@
 package io.github.sriharyi.iku.walk
 
-/**
- * The buzz pairs on offer. In each pattern the numbers are buzz and gap lengths in ms, starting and
- * ending with a buzz. Change them to retune how a signal feels, but keep fast and slow easy to tell
- * apart through a pocket: by how many buzzes there are, how long they are, or how fast they come.
- */
-enum class BuzzStyle(private val fast: LongArray, private val slow: LongArray) {
-    CLASSIC(fast = even(5, buzz = 180, gap = 90), slow = even(2, buzz = 800, gap = 250)),
-    FOOTSTEPS(fast = even(6, buzz = 150, gap = 200), slow = even(3, buzz = 150, gap = 750)),
-    HEARTBEAT(
-        fast = longArrayOf(180, 120, 180, 450, 180, 120, 180, 450, 180, 120, 180),
-        slow = longArrayOf(180, 120, 180),
-    ),
-    GALLOP(
-        fast = longArrayOf(130, 90, 130, 90, 500, 300, 130, 90, 130, 90, 500),
-        slow = even(2, buzz = 1000, gap = 400),
-    ),
-    SPEED_CHANGE(
-        fast = longArrayOf(130, 600, 130, 400, 130, 250, 130, 130, 130, 70, 130),
-        slow = longArrayOf(130, 70, 130, 130, 130, 250, 130, 400, 130, 600, 130),
-    ),
-    COUNT(fast = even(2, buzz = 250, gap = 250), slow = even(1, buzz = 250, gap = 0)),
-    SIMPLE(fast = even(2, buzz = 200, gap = 120), slow = even(1, buzz = 1000, gap = 0)),
-    STRONG(fast = even(8, buzz = 180, gap = 90), slow = even(3, buzz = 800, gap = 250)),
-    LONG_ALARM(fast = even(20, buzz = 150, gap = 100), slow = even(1, buzz = 3000, gap = 0));
+import kotlin.math.PI
+import kotlin.math.max
+import kotlin.math.sin
 
-    fun pattern(signal: Signal): LongArray = when (signal) {
-        Signal.FAST -> fast
-        Signal.SLOW -> slow
-        Signal.DONE -> DONE
+/** One buzz of a [Pattern], with the tone that goes with it when Sound is on. */
+data class Buzz(
+    val startMs: Long,
+    val lengthMs: Long,
+    /** From 0 to 1. */
+    val strength: Float,
+    val hz: Int,
+)
+
+/** A part of a pattern that Android plays at one strength. 0 is a gap. */
+data class Step(val ms: Long, val strength: Float)
+
+/**
+ * What the walker feels at one signal. [times] has buzz and gap lengths in ms, and starts and ends with
+ * a buzz. Every buzz has a tone of its own, in [tones], and can have a strength, in [strengths].
+ */
+class Pattern(
+    val times: List<Long>,
+    tones: List<Int>,
+    strengths: List<Float> = tones.map { 1f },
+    /** Each buzz grows and fades, like a wave. */
+    val swells: Boolean = false,
+) {
+    val lengthMs = times.sum()
+
+    val buzzes: List<Buzz> = times.indices.step(2).map { i ->
+        Buzz(times.take(i).sum(), times[i], strengths[i / 2], tones[i / 2])
     }
 
-    /** Fast, a clear break, then slow: for comparing styles. */
-    val sample: LongArray get() = fast + SAMPLE_BREAK_MS + slow
+    /** The pattern for a phone that can buzz softly and strongly. */
+    val steps: List<Step> = times.flatMapIndexed { i, ms ->
+        when {
+            i % 2 == 1 -> listOf(Step(ms, 0f))
+            swells -> wave((ms / WAVE_STEP_MS).toInt())
+            else -> listOf(Step(ms, strengths[i / 2]))
+        }
+    }
 
-    companion object {
-        const val SAMPLE_BREAK_MS = 1_500L
+    private fun wave(count: Int) = List(count) { i ->
+        Step(WAVE_STEP_MS, max(0.1, sin(PI * (i + 0.5) / count)).toFloat())
+    }
 
-        /** The same in every style, so "walk done" is learned once. */
-        private val DONE = longArrayOf(300, 150, 300, 150, 300, 150, 1200)
+    private companion object {
+        const val WAVE_STEP_MS = 50L
     }
 }
 
-/** [count] equal buzzes with equal gaps between them. */
-private fun even(count: Int, buzz: Long, gap: Long) =
-    LongArray(count * 2 - 1) { if (it % 2 == 0) buzz else gap }
+/**
+ * The buzz pairs on offer. Change the numbers to retune how a signal feels, but keep Slow and Fast easy
+ * to tell apart through a pocket: by how many buzzes there are, how long they are, or how fast they come.
+ * Slow is always one low note, and the notes of Fast always climb.
+ */
+enum class BuzzStyle(private val slow: Pattern, private val fast: Pattern) {
+    SIMPLE(
+        slow = Pattern(listOf(800), listOf(LOW)),
+        fast = Pattern(listOf(120, 100, 180, 100, 260), listOf(523, 659, 784), listOf(0.55f, 0.78f, 1f)),
+    ),
+    FOOTSTEPS(
+        slow = Pattern(listOf(150, 750, 150, 750, 150), listOf(LOW, LOW, LOW)),
+        fast = Pattern(
+            listOf(150, 200, 150, 200, 150, 200, 150, 200, 150, 200, 150),
+            listOf(523, 587, 659, 698, 784, 880),
+        ),
+    ),
+    HEARTBEAT(
+        slow = Pattern(listOf(180, 120, 180), listOf(LOW, LOW)),
+        fast = Pattern(
+            listOf(180, 120, 180, 450, 180, 120, 180, 450, 180, 120, 180),
+            listOf(523, 523, 659, 659, 784, 784),
+        ),
+    ),
+    GEARS(
+        slow = Pattern(listOf(700, 500, 700), listOf(LOW, LOW)),
+        fast = Pattern(listOf(140, 360, 140, 240, 140, 150, 140, 80, 140), listOf(523, 587, 659, 698, 784)),
+    ),
+
+    /** Only for a phone that can change the strength of a buzz. */
+    WAVES(
+        slow = Pattern(listOf(1600), listOf(LOW), swells = true),
+        fast = Pattern(listOf(400, 150, 400, 150, 400), listOf(523, 659, 784), swells = true),
+    );
+
+    fun pattern(signal: Signal): Pattern = when (signal) {
+        Signal.SLOW -> slow
+        Signal.FAST -> fast
+        Signal.DONE -> DONE
+    }
+
+    private companion object {
+        /** The same in every style, so the end of a walk is learned once. */
+        val DONE = Pattern(listOf(300, 150, 300, 150, 300, 150, 1200), listOf(523, 523, 523, 784))
+    }
+}
+
+private const val LOW = 330
+
+/** How the walker wants to be told about a pace change. */
+data class Cues(val style: BuzzStyle, val vibration: Boolean, val sound: Boolean)

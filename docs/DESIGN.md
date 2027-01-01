@@ -65,7 +65,7 @@ Pictures: [light](design/2-phone-light.png), [dark](design/2-phone-dark.png). An
 Done when:
 - On a real walk with the phone locked, the title is right each time the screen turns on, and every buzz comes on time.
 - The battery use of one 30-minute walk is compared with version 1.2.0. If it is clearly higher, say so and stop.
-- The bar still reads well with 7 rounds, which is 14 parts.
+- The bar still reads well with 7 rounds.
 - On an unlocked phone, a swipe takes the timer away. It stays away through two pace changes while the buzzes go on, and it is back after Iku is opened.
 - A walk that ends on a locked phone shows Walk done on the lock screen. It is gone after Iku is opened, and a walk that was ended early never shows it.
 - After a crash made on purpose in a test build, Home shows the message, the share screen shows the report, and nothing in it is about the walks.
@@ -558,7 +558,7 @@ With one walk: 1 walk restored.
 | Larger text | Text follows the phone’s text size. The numerals and the track do not need to, as they already fill the width. If a screen gets too long, the middle scrolls and the main button stays in place. In the Log, each week then takes two lines. |
 | Screen reader | The time is read as 2 minutes 5 seconds left, on request and not every second. Give Hold to pause a normal Pause action, since holding is hard with a screen reader on. |
 | Notifications off | The walk still runs, with its buzzes. Only the lock screen, the panel and the chip are missing. Settings then starts with one more row, Turn on notifications. A tap shows Android’s question, or the phone’s settings for Iku if Android won’t ask again. The row goes away once they are on. No message on Home, so a no stays a no. |
-| Notification bar | One part for each pace: 6 parts for 3 rounds, 14 for 7. The parts and the chip need Android 16. Before that, use one plain bar and no chip. |
+| Notification bar | One part for each pace, such as 6 parts for 3 rounds. Android 16 draws 10 parts at most and turns more into one plain line. So with 6 or 7 rounds it is one part for each round, in the colour of the pace right now. The parts and the chip need Android 16. Before that, use one plain bar and no chip. |
 | Chip | Android draws it, 96 dp wide at most, so do not count on its colours. If the words do not fit, it may show only the icon. It needs the POST_PROMOTED_NOTIFICATIONS permission and setRequestPromotedOngoing. |
 | Ticking title | The title and the chip change every second while the screen is on. Stop when it turns off, and update at once when it turns on or the pace changes. Hide Android’s own countdown, so the time shows only once. |
 | Timer swiped away | On a locked phone, Android keeps the timer in place. On an unlocked phone with Android 14 or later, it can be swiped away. The walk and its buzzes then go on. Stop updating the notification, and bring it back only when Iku is opened, not at the next pace change. The next walk shows it again. |

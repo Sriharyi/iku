@@ -50,11 +50,11 @@ Create an app in Play Console, then copy the text and pictures from [store/listi
 
 **Foreground service, type health.** If no listed use fits, choose Other and describe it like this:
 
-> The user taps Start walking to begin a timed interval walking workout of 18, 30 or 42 minutes. The service runs the workout and vibrates every 3 minutes to tell the user to walk faster or slower while the phone is locked. The user can pause it from the app or the notification and end it when paused. It stops by itself when the workout ends.
+> The user taps Start walk to begin a timed interval walking workout of 1 to 7 rounds. A round takes 6 minutes unless the user changes it. The service runs the workout and vibrates every few minutes, 3 by default, to tell the user to walk faster or slower while the phone is locked. The user can pause it in the app and end it when paused. It stops by itself when the workout ends.
 >
 > If the system delayed or interrupted it, the user would miss the signal to change pace and the workout would be wrong.
 
-Google also wants a link to a video. Record your phone with another phone: open Iku, tap **Start walking**, show the notification, lock the phone, and wait for the buzz at 3 minutes. Upload it to YouTube as Unlisted.
+Google also wants a link to a video. Record your phone with another phone: open Iku, tap **Start walk**, show the notification, lock the phone, and wait for the buzz at 3 minutes. Upload it to YouTube as Unlisted.
 
 ## 5. Test with 12 people, then publish
 

@@ -1,12 +1,12 @@
 package io.github.sriharyi.iku.ui
 
-import androidx.annotation.StringRes
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -24,6 +24,7 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
@@ -34,13 +35,14 @@ import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import io.github.sriharyi.iku.PhoneMessage
 import io.github.sriharyi.iku.R
 import io.github.sriharyi.iku.walk.Pace
 import io.github.sriharyi.iku.walk.ROUNDS
-import io.github.sriharyi.iku.walk.WEEKLY_GOAL
 import io.github.sriharyi.iku.walk.Week
 import java.time.DayOfWeek
 import java.time.format.TextStyle
+import java.util.Locale
 
 @Composable
 fun HomeScreen(
@@ -50,7 +52,8 @@ fun HomeScreen(
     rounds: Int,
     paceMinutes: Int,
     first: Pace,
-    @StringRes blocker: Int?,
+    message: PhoneMessage?,
+    onMessage: (PhoneMessage) -> Unit,
     onRounds: (Int) -> Unit,
     onLog: () -> Unit,
     onStart: () -> Unit,
@@ -67,7 +70,8 @@ fun HomeScreen(
                     .heightIn(min = 48.dp)
                     .wrapContentHeight(),
             )
-            if (isFirstWalk) FirstWalk(paceMinutes, first) else WeekHeading(week, Modifier.padding(top = 20.dp))
+            Spacer(Modifier.height(20.dp))
+            if (isFirstWalk) FirstWalk(paceMinutes, first) else WeekHeading(week)
             WeekDays(week)
         },
         gapAbove = 36.dp,
@@ -88,14 +92,11 @@ fun HomeScreen(
             }
         },
         bottom = {
-            if (blocker != null) {
-                Text(
-                    stringResource(blocker),
-                    style = IkuText.body,
-                    modifier = Modifier
-                        .heightIn(min = 56.dp)
-                        .wrapContentHeight()
-                        .padding(vertical = 8.dp),
+            if (message != null) {
+                ArrowRow(
+                    stringResource(message.text),
+                    if (message.staysInIku) IkuIcons.NextPage else IkuIcons.OpensOutside,
+                    onClick = { onMessage(message) },
                 )
             }
             Row(
@@ -115,34 +116,27 @@ fun HomeScreen(
 private fun FirstWalk(paceMinutes: Int, first: Pace) {
     val minutes = pluralStringResource(R.plurals.minutes, paceMinutes, paceMinutes)
     val method = if (first == Pace.SLOW) R.string.method_slow_first else R.string.method_fast_first
-    Text(
-        stringResource(R.string.first_walk),
-        style = IkuText.title,
-        modifier = Modifier
-            .padding(top = 20.dp)
-            .semantics { heading() },
-    )
-    Text(
-        stringResource(method, minutes),
-        style = IkuText.body,
-        color = ikuColors.softInk,
-        modifier = Modifier.padding(top = 4.dp),
-    )
+    Heading(stringResource(R.string.first_walk), stringResource(method, minutes))
 }
 
-/** How the week is going, in words. */
+/** How the week and the streak are going, in words. */
 @Composable
-fun WeekHeading(week: Week, modifier: Modifier = Modifier) {
-    val days = week.walkedOn.size
-    Text(
-        if (days > WEEKLY_GOAL) {
-            stringResource(R.string.days_this_week, days)
-        } else {
-            stringResource(R.string.days_of_goal, days, WEEKLY_GOAL)
-        },
-        style = IkuText.title,
-        modifier = modifier.semantics { heading() },
-    )
+fun WeekHeading(week: Week) {
+    val streak = when {
+        week.streak == 0 -> pluralStringResource(R.plurals.starts_a_streak, week.goal, week.goal)
+        week.onPause -> stringResource(
+            R.string.streak_on_pause,
+            week.streak, pluralStringResource(R.plurals.more_days, week.daysToGo, week.daysToGo),
+        )
+        else -> stringResource(R.string.streak, week.streak)
+    }
+    Heading(weekText(LocalResources.current, week), streak)
+}
+
+@Composable
+private fun Heading(title: String, line: String) {
+    Text(title, style = IkuText.title, modifier = Modifier.semantics { heading() })
+    Text(line, style = IkuText.body, color = ikuColors.softInk, modifier = Modifier.padding(top = 4.dp))
 }
 
 /** The seven days, Monday first. A day that counts is a thick lane, and today is darker than the rest. */
@@ -150,13 +144,7 @@ fun WeekHeading(week: Week, modifier: Modifier = Modifier) {
 fun WeekDays(week: Week) {
     val colors = ikuColors
     val locale = LocalConfiguration.current.locales[0]
-    fun name(day: DayOfWeek) = day.getDisplayName(TextStyle.FULL, locale)
-    val today = week.today.dayOfWeek
-    val spoken = if (week.walkedOn.isEmpty()) {
-        stringResource(R.string.spoken_week_empty, name(today))
-    } else {
-        stringResource(R.string.spoken_week, week.walkedOn.sorted().joinToString { name(it) }, name(today))
-    }
+    val spoken = stringResource(R.string.spoken_this_week, spokenDays(week.walkedOn), week.today.dayOfWeek.name(locale))
     Row(
         horizontalArrangement = Arrangement.SpaceBetween,
         modifier = Modifier
@@ -166,36 +154,57 @@ fun WeekDays(week: Week) {
     ) {
         DayOfWeek.entries.forEach { day ->
             val walked = day in week.walkedOn
-            val marked = walked || day == today
-            val line: Dp = if (walked) 9.dp else if (marked) 2.dp else 1.dp
+            val isToday = day == week.today.dayOfWeek
             Column(
                 horizontalAlignment = Alignment.CenterHorizontally,
                 modifier = Modifier
                     .weight(1f, fill = false)
                     .widthIn(max = 40.dp),
             ) {
-                Canvas(
+                DayMark(
+                    walked, isToday, thick = 9.dp,
                     Modifier
                         .fillMaxWidth()
                         .height(28.dp),
-                ) {
-                    val width = line.toPx()
-                    drawRoundRect(
-                        if (marked) colors.ink else colors.outline,
-                        topLeft = Offset(width / 2, width / 2),
-                        size = Size(size.width - width, size.height - width),
-                        cornerRadius = CornerRadius((size.height - width) / 2),
-                        style = Stroke(width),
-                    )
-                }
+                )
                 Text(
                     day.getDisplayName(TextStyle.NARROW, locale),
                     style = IkuText.small,
-                    color = if (marked) colors.ink else colors.softInk,
+                    color = if (walked || isToday) colors.ink else colors.softInk,
                     modifier = Modifier.padding(top = 4.dp),
                 )
             }
         }
+    }
+}
+
+fun DayOfWeek.name(locale: Locale): String = getDisplayName(TextStyle.FULL, locale)
+
+/** Such as "walked on Monday, Wednesday". */
+@Composable
+fun spokenDays(walkedOn: Set<DayOfWeek>): String {
+    val locale = LocalConfiguration.current.locales[0]
+    return if (walkedOn.isEmpty()) {
+        stringResource(R.string.spoken_no_days)
+    } else {
+        stringResource(R.string.spoken_days, walkedOn.sorted().joinToString { it.name(locale) })
+    }
+}
+
+/** One day: a small track, seen from above. */
+@Composable
+fun DayMark(walked: Boolean, isToday: Boolean, thick: Dp, modifier: Modifier) {
+    val color = if (walked || isToday) ikuColors.ink else ikuColors.outline
+    val line = if (walked) thick else if (isToday) 2.dp else 1.dp
+    Canvas(modifier) {
+        val width = line.toPx()
+        drawRoundRect(
+            color,
+            topLeft = Offset(width / 2, width / 2),
+            size = Size(size.width - width, size.height - width),
+            cornerRadius = CornerRadius((size.height - width) / 2),
+            style = Stroke(width),
+        )
     }
 }
 
@@ -205,7 +214,7 @@ private fun RoundsPicker(rounds: Int, paceMinutes: Int, onRounds: (Int) -> Unit)
     horizontalArrangement = Arrangement.Center,
     modifier = Modifier.fillMaxSize(),
 ) {
-    SmallButton(IkuIcons.Minus, stringResource(R.string.round_fewer), rounds > ROUNDS.first) { onRounds(rounds - 1) }
+    SmallButton(IkuIcons.Minus, stringResource(R.string.round_fewer), enabled = rounds > ROUNDS.first) { onRounds(rounds - 1) }
     Column(
         horizontalAlignment = Alignment.CenterHorizontally,
         modifier = Modifier
@@ -221,7 +230,7 @@ private fun RoundsPicker(rounds: Int, paceMinutes: Int, onRounds: (Int) -> Unit)
             color = ikuColors.softInk,
         )
     }
-    SmallButton(IkuIcons.Plus, stringResource(R.string.round_more), rounds < ROUNDS.last) { onRounds(rounds + 1) }
+    SmallButton(IkuIcons.Plus, stringResource(R.string.round_more), enabled = rounds < ROUNDS.last) { onRounds(rounds + 1) }
 }
 
 /** The name of a pace, above its corner of the track and a little into its height. */

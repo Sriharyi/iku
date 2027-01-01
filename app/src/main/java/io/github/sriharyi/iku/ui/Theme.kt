@@ -10,6 +10,7 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.text.ExperimentalTextApi
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.Font
@@ -37,9 +38,13 @@ data class IkuColors(
     val softInk: Color,
     val outline: Color,
     val quiet: Color,
+    val dialog: Color,
 ) {
     fun field(pace: Pace) = if (pace == Pace.SLOW) slowField else fastField
     fun mark(pace: Pace) = if (pace == Pace.SLOW) slowMark else fastMark
+
+    /** A button or a card in the color of a pace, with what is readable on it. */
+    fun markField(pace: Pace) = Field(mark(pace), if (mark(pace).luminance() < 0.18f) Color.White else Color.Black)
 }
 
 private val Light = IkuColors(
@@ -52,6 +57,7 @@ private val Light = IkuColors(
     softInk = Color(0xFF5F5F5F),
     outline = Color(0xFF8A8A8A),
     quiet = Color(0xFFE2E2E2),
+    dialog = Color.White,
 )
 
 private val Dark = IkuColors(
@@ -64,6 +70,7 @@ private val Dark = IkuColors(
     softInk = Color(0xFFABABAB),
     outline = Color(0xFF7A7A7A),
     quiet = Color(0xFF333333),
+    dialog = Color(0xFF1C1C1C),
 )
 
 /** The one font, in its one weight. Its licence is in assets/font_licence_OFL.txt. */

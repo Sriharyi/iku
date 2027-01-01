@@ -22,14 +22,18 @@ object IkuIcons {
             "L6.1 20L4 17.9L5.6 15.8L4.8 13.8L2.1 13.5L2.1 10.5L4.8 10.2L5.6 8.2L4 6.1L6.1 4L8.2 5.6Z" +
             "M9.2 12A2.8 2.8 0 0 0 14.8 12A2.8 2.8 0 0 0 9.2 12Z",
     )
+    val Delete = icon("M4 7H20M9 7V4H15V7M6 7L7 20H17L18 7M10 11V16M14 11V16", line = 1.75f)
+    val NextPage = icon("M9 5L16 12L9 19")
+    val OpensOutside = icon("M9 5H19V15M19 5L6 18")
+    val Lock = icon("M7 11H17A2 2 0 0 1 19 13V18A2 2 0 0 1 17 20H7A2 2 0 0 1 5 18V13A2 2 0 0 1 7 11ZM8 11V8A4 4 0 0 1 16 8V11")
 }
 
-private fun icon(path: String) = ImageVector.Builder(
+private fun icon(path: String, line: Float = 2f) = ImageVector.Builder(
     defaultWidth = 24.dp, defaultHeight = 24.dp, viewportWidth = 24f, viewportHeight = 24f,
 ).addPath(
     addPathNodes(path),
     stroke = SolidColor(Color.Black),
-    strokeLineWidth = 2f,
+    strokeLineWidth = line,
     strokeLineCap = StrokeCap.Round,
     strokeLineJoin = StrokeJoin.Round,
 ).build()

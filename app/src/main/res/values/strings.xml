@@ -9,6 +9,11 @@
         <item quantity="one">%1$d round</item>
         <item quantity="other">%1$d rounds</item>
     </plurals>
+    <plurals name="full_rounds">
+        <item quantity="one">%1$d full round</item>
+        <item quantity="other">%1$d full rounds</item>
+    </plurals>
+    <string name="part_of_a_round">part of a round</string>
     <plurals name="minutes">
         <item quantity="one">%1$d minute</item>
         <item quantity="other">%1$d minutes</item>
@@ -17,65 +22,54 @@
         <item quantity="one">%1$d second</item>
         <item quantity="other">%1$d seconds</item>
     </plurals>
+    <plurals name="days">
+        <item quantity="one">%1$d day</item>
+        <item quantity="other">%1$d days</item>
+    </plurals>
+    <plurals name="more_days">
+        <item quantity="one">%1$d more day</item>
+        <item quantity="other">%1$d more days</item>
+    </plurals>
+
+    <!-- First open -->
+    <string name="first_open_title">Your timer, on the lock screen</string>
+    <string name="first_open_text">Iku shows your pace and the time left there, so you can walk without unlocking your phone. It needs notifications for that.</string>
+    <string name="allow_notifications">Allow notifications</string>
+    <string name="not_now">Not now</string>
 
     <!-- Home -->
     <string name="first_walk">Your first walk</string>
     <string name="method_slow_first">%1$s slow, then %1$s fast.\nThat is one round.</string>
     <string name="method_fast_first">%1$s fast, then %1$s slow.\nThat is one round.</string>
-    <string name="days_of_goal">%1$d of %2$d days this week</string>
-    <string name="days_this_week">%1$d days this week</string>
     <string name="log">Log</string>
     <string name="start_walk">Start walk</string>
     <string name="settings">Settings</string>
 
-    <!-- The plain settings page, until part 3 of docs/DESIGN.md -->
-    <string name="back">Back</string>
-    <string name="first_title">Which pace first?</string>
-    <string name="first_slow_note">Warms you up</string>
-    <string name="first_fast_note">Ends slow</string>
-    <string name="change_style">Change buzz style</string>
-    <string name="test_minutes" translatable="false">Test build: minutes for each pace</string>
+    <!-- Week and streak. The first number is the days walked, and the goal says "day" or "days". -->
+    <plurals name="days_of_goal">
+        <item quantity="one">%1$d of %2$d day this week</item>
+        <item quantity="other">%1$d of %2$d days this week</item>
+    </plurals>
+    <string name="days_this_week">%1$d days this week</string>
+    <plurals name="starts_a_streak">
+        <item quantity="one">%1$d day this week starts a streak.</item>
+        <item quantity="other">%1$d days this week starts a streak.</item>
+    </plurals>
+    <string name="streak">%1$d-week streak</string>
+    <string name="streak_on_pause">%1$d-week streak, on pause.\n%2$s to pick it up again.</string>
+    <string name="week_streak">week streak</string>
+    <string name="week_streak_two_lines">week\nstreak</string>
+    <string name="on_pause">On pause</string>
+    <string name="on_pause_more">On pause. %1$s to pick it up again.</string>
 
-    <!-- Buzz styles: the name, then what its two buzzes feel like -->
-    <string name="styles_title">Buzz style</string>
-    <string name="styles_hint">Tap Try to feel Fast, then Slow. Pick a pair you can tell apart in your pocket.</string>
-    <string name="style_both">Fast: %1$s\nSlow: %2$s</string>
-    <string name="style_try">Try</string>
-    <string name="style_try_spoken">Try %1$s</string>
-    <string name="style_classic">Classic</string>
-    <string name="style_classic_fast">5 quick buzzes</string>
-    <string name="style_classic_slow">2 long buzzes</string>
-    <string name="style_footsteps">Footsteps</string>
-    <string name="style_footsteps_fast">6 quick steps</string>
-    <string name="style_footsteps_slow">3 slow steps</string>
-    <string name="style_heartbeat">Heartbeat</string>
-    <string name="style_heartbeat_fast">3 heartbeats</string>
-    <string name="style_heartbeat_slow">1 heartbeat</string>
-    <string name="style_gallop">Gallop</string>
-    <string name="style_gallop_fast">2 gallops</string>
-    <string name="style_gallop_slow">2 long buzzes</string>
-    <string name="style_speed_change">Speed change</string>
-    <string name="style_speed_change_fast">Buzzes speed up</string>
-    <string name="style_speed_change_slow">Buzzes slow down</string>
-    <string name="style_count">Count</string>
-    <string name="style_count_fast">2 short buzzes</string>
-    <string name="style_count_slow">1 short buzz</string>
-    <string name="style_simple">Simple</string>
-    <string name="style_simple_fast">2 short buzzes</string>
-    <string name="style_simple_slow">1 long buzz</string>
-    <string name="style_strong">Strong</string>
-    <string name="style_strong_fast">8 quick buzzes</string>
-    <string name="style_strong_slow">3 long buzzes</string>
-    <string name="style_long_alarm">Long alarm</string>
-    <string name="style_long_alarm_fast">5 seconds of buzzes</string>
-    <string name="style_long_alarm_slow">One 3-second buzz</string>
-
-    <!-- What on this phone could stop a buzz -->
-    <string name="block_no_vibrator">This device cannot vibrate, so Iku cannot signal you.</string>
-    <string name="block_vibration_off">Vibration is off in your phone settings, so you will not feel any signals.</string>
-    <string name="block_dnd_all">Do Not Disturb is set to block everything, so you will not feel any signals.</string>
-    <string name="block_dnd_some">Do Not Disturb is on. If it blocks alarms, it blocks Iku’s signals too.</string>
-    <string name="block_restricted">Battery use for Iku is set to Restricted, so your phone may stop the walk.</string>
+    <!-- What on this phone could keep a signal from the walker -->
+    <string name="message_vibration_off">Vibration is off on your phone, so you won’t feel the pace change.</string>
+    <string name="message_cannot_vibrate">This phone can’t vibrate. Turn on Sound to hear the pace change.</string>
+    <string name="message_do_not_disturb">Do Not Disturb blocks everything, so you won’t feel the pace change.</string>
+    <string name="message_volume">The volume is at zero, so you won’t hear the pace change.</string>
+    <string name="message_restricted">Battery use for Iku is Restricted, so your phone may stop the walk.</string>
+    <string name="message_all_off">Vibration and Sound are off, so only the screen shows the pace change.</string>
+    <string name="message_crashed">Iku stopped because of a bug. Share a report to help fix it.</string>
 
     <!-- Walking -->
     <string name="then_slow">then slow</string>
@@ -99,44 +93,131 @@
     <string name="nothing_to_save">Nothing to save in the first minute.</string>
     <string name="end_walk">End walk</string>
 
-    <!-- Walk done and Walk saved -->
+    <!-- Walk done, Walk saved and Goal met -->
     <string name="walk_done">Walk done</string>
     <string name="walk_saved">Walk saved</string>
+    <string name="goal_met">Goal met</string>
+    <string name="minutes_and_rounds">%1$s, %2$s</string>
     <string name="cool_down">Walk slowly for a few minutes to cool down.</string>
     <string name="ended_early_counts">You ended early. Today still counts.</string>
     <string name="ended_early_too_short">You ended early. A day counts after 1 full round.</string>
-    <plurals name="full_rounds">
-        <item quantity="one">%1$d full round</item>
-        <item quantity="other">%1$d full rounds</item>
-    </plurals>
-    <string name="part_of_a_round">part of a round</string>
     <string name="done">Done</string>
+
+    <!-- Log -->
+    <string name="back">Back</string>
+    <string name="this_week">This week</string>
+    <string name="week_number">Week %1$d</string>
+    <string name="walks">Walks</string>
+    <string name="walk_deleted">Walk deleted</string>
+    <string name="undo">Undo</string>
+    <string name="no_walks_yet">No walks yet</string>
+    <string name="log_empty">Each walk you save shows up here, with your weeks above it.</string>
+
+    <!-- Settings -->
+    <string name="turn_on_notifications">Turn on notifications</string>
+    <string name="for_the_lock_screen">For the timer on the lock screen</string>
+    <string name="weekly_goal">Weekly goal</string>
+    <string name="weekly_goal_note">Days you want to walk</string>
+    <string name="minutes_for_each_pace">Minutes for each pace</string>
+    <string name="one_round_is">1 round is %1$d\u00A0min</string>
+    <string name="start_with">Start with</string>
+    <string name="vibration">Vibration</string>
+    <string name="sound">Sound</string>
+    <string name="volume_at_zero">Music volume is at zero</string>
+    <string name="privacy_policy">Privacy policy</string>
+    <string name="about">For general fitness. Not medical advice.\nIku %1$s, made by Sriharyi</string>
+
+    <!-- Buzz style: the name, then what its two buzzes feel like -->
+    <string name="buzz_style">Buzz style</string>
+    <string name="styles_hint">Tap a style to pick it and feel it.</string>
+    <string name="styles_hint_see">Vibration is off in Settings, so you will only see it.</string>
+    <string name="styles_hint_hear">Vibration is off in Settings, so you will only hear it.</string>
+    <string name="try_slow">Try Slow</string>
+    <string name="try_fast">Try Fast</string>
+    <string name="with_low_tone">%1$s, with a low tone</string>
+    <string name="with_low_tones">%1$s, with low tones</string>
+    <string name="with_rising_tones">%1$s, with rising tones</string>
+    <string name="style_simple">Simple</string>
+    <string name="style_simple_slow">One long buzz</string>
+    <string name="style_simple_fast">Three rising buzzes</string>
+    <string name="style_footsteps">Footsteps</string>
+    <string name="style_footsteps_slow">Three slow steps</string>
+    <string name="style_footsteps_fast">Six quick steps</string>
+    <string name="style_heartbeat">Heartbeat</string>
+    <string name="style_heartbeat_slow">One heartbeat</string>
+    <string name="style_heartbeat_fast">Three heartbeats</string>
+    <string name="style_gears">Gears</string>
+    <string name="style_gears_slow">Two long, heavy buzzes</string>
+    <string name="style_gears_fast">Five buzzes that speed up</string>
+    <string name="style_waves">Waves</string>
+    <string name="style_waves_slow">One slow wave</string>
+    <string name="style_waves_fast">Three quick waves</string>
+
+    <!-- Your data -->
+    <string name="your_data">Your data</string>
+    <plurals name="walks_word">
+        <item quantity="one">walk</item>
+        <item quantity="other">walks</item>
+    </plurals>
+    <plurals name="walks_count">
+        <item quantity="one">%1$d walk</item>
+        <item quantity="other">%1$d walks</item>
+    </plurals>
+    <string name="about_copies">Save a copy of your walks, weeks and choices in one file. Keep it on this phone, or in a drive app such as Google Drive.</string>
+    <string name="about_restoring">Restoring adds the walks from a copy. It never removes any.</string>
+    <string name="no_copy_yet">No copy saved yet.</string>
+    <string name="last_copy">Last copy: %1$s</string>
+    <string name="save_a_copy">Save a copy</string>
+    <string name="restore_a_copy">Restore a copy</string>
+    <string name="delete_everything">Delete everything</string>
+    <string name="data_empty">Coming from another phone? Save a copy there, then restore it here.</string>
+    <string name="copy_saved">Copy saved</string>
+    <string name="copy_not_saved">The copy could not be saved. Try another place.</string>
+    <plurals name="walks_restored">
+        <item quantity="one">%1$d walk restored</item>
+        <item quantity="other">%1$d walks restored</item>
+    </plurals>
+    <string name="copy_nothing_new">Nothing new in that copy</string>
+    <string name="copy_not_iku">That isn’t an Iku copy. Nothing has changed.</string>
+    <string name="copy_newer">That copy is from a newer Iku. Update Iku first.</string>
+    <string name="everything_deleted">Everything is deleted</string>
+    <string name="delete_everything_question">Delete everything?</string>
+    <plurals name="delete_everything_what">
+        <item quantity="one">This deletes %1$d walk, your weeks and your choices from this phone. Copies you saved stay where they are.</item>
+        <item quantity="other">This deletes %1$d walks, your weeks and your choices from this phone. Copies you saved stay where they are.</item>
+    </plurals>
+    <string name="cannot_be_undone">This can’t be undone.</string>
+    <string name="cancel">Cancel</string>
 
     <!-- Read aloud by TalkBack -->
     <string name="spoken_left">%1$s left</string>
     <string name="spoken_part">Part %1$d of %2$d</string>
-    <string name="spoken_week">This week: walked on %1$s. Today is %2$s.</string>
-    <string name="spoken_week_empty">This week: no walks yet. Today is %1$s.</string>
+    <string name="spoken_this_week">This week: %1$s. Today is %2$s.</string>
+    <string name="spoken_days">walked on %1$s</string>
+    <string name="spoken_no_days">no walks</string>
+    <string name="spoken_try_slow">Try the Slow cue</string>
+    <string name="spoken_try_fast">Try the Fast cue</string>
+    <string name="spoken_lock_screen">A lock screen with the Iku timer on it: Fast, 2:05 left</string>
     <string name="round_fewer">One round fewer</string>
     <string name="round_more">One round more</string>
-    <string name="minute_fewer">One minute fewer</string>
+    <string name="day_fewer">One day fewer</string>
+    <string name="day_more">One day more</string>
+    <string name="minute_less">One minute less</string>
     <string name="minute_more">One minute more</string>
-
-    <!-- Walk log -->
-    <string name="log_title">Walk log</string>
-    <string name="log_empty">No walks yet. Walks you finish or end early show up here.</string>
-    <string name="log_summary">%1$s, %2$s</string>
-    <string name="log_early">Ended early, %1$s</string>
-    <string name="minutes_of">%1$d of %2$d minutes</string>
-    <string name="close">Close</string>
-    <string name="delete">Delete</string>
-    <string name="delete_spoken">Delete walk, %1$s</string>
-    <string name="walk_deleted">Walk deleted</string>
-    <string name="undo">Undo</string>
+    <string name="delete_spoken">Delete walk, %1$s, %2$s</string>
 
     <!-- Notification -->
-    <string name="paused_in">%1$s, %2$s left</string>
-    <string name="keep_walking">Keep walking</string>
+    <string name="note_left">%1$s, %2$s left</string>
+    <string name="note_chip">%1$s %2$s</string>
+    <string name="note_then_slow">Then slow. Round %1$d of %2$d.</string>
+    <string name="note_then_fast">Then fast. Round %1$d of %2$d.</string>
+    <string name="note_then_done">Then done. Round %1$d of %2$d.</string>
+    <string name="note_paused">Paused, %1$d min so far</string>
+    <string name="note_paused_slow">%1$s of slow left. Round %2$d of %3$d.</string>
+    <string name="note_paused_fast">%1$s of fast left. Round %2$d of %3$d.</string>
+    <string name="note_done">Walk done, %1$d min</string>
+    <string name="note_cool_down">Now walk slowly to cool down.</string>
+    <string name="note_rounds_and_days">%1$s. %2$s.</string>
     <string name="channel_walk">Walk in progress</string>
     <string name="channel_walk_about">Shows the current part of your walk. It makes no sound.</string>
 </resources>

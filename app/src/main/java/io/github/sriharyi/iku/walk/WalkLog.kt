@@ -15,9 +15,11 @@ class WalkLog private constructor(context: Context) {
     )
     val walks: StateFlow<List<LoggedWalk>> = saved
 
+    /** Saves the walk before it returns. The same walk saved again takes the place of the first one. */
     fun add(walk: LoggedWalk) {
-        prefs.edit { putString(walk.startedAt.toString(), walk.encode()) }
-        saved.value = (saved.value + walk).distinct().sortedByDescending { it.startedAt }
+        prefs.edit(commit = true) { putString(walk.startedAt.toString(), walk.encode()) }
+        saved.value = (saved.value.filter { it.startedAt != walk.startedAt } + walk)
+            .sortedByDescending { it.startedAt }
     }
 
     fun delete(walk: LoggedWalk) {

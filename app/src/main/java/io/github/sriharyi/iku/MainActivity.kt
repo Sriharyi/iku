@@ -1,6 +1,7 @@
 package io.github.sriharyi.iku
 
 import android.Manifest
+import android.content.pm.ApplicationInfo
 import android.content.pm.PackageManager
 import android.os.Build
 import android.os.Bundle
@@ -28,11 +29,11 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.sriharyi.iku.ui.DoneScreen
-import io.github.sriharyi.iku.ui.EndedEarlyScreen
+import io.github.sriharyi.iku.ui.HomeScreen
 import io.github.sriharyi.iku.ui.IkuTheme
 import io.github.sriharyi.iku.ui.LogScreen
 import io.github.sriharyi.iku.ui.PausedScreen
-import io.github.sriharyi.iku.ui.ReadyScreen
+import io.github.sriharyi.iku.ui.SettingsScreen
 import io.github.sriharyi.iku.ui.StyleScreen
 import io.github.sriharyi.iku.ui.WalkingScreen
 import io.github.sriharyi.iku.walk.Buzzer
@@ -42,16 +43,22 @@ import io.github.sriharyi.iku.walk.WalkNotification
 import io.github.sriharyi.iku.walk.WalkService
 import io.github.sriharyi.iku.walk.WalkSession
 import io.github.sriharyi.iku.walk.WalkState
+import io.github.sriharyi.iku.walk.weekOf
 import kotlinx.coroutines.launch
+import java.time.LocalDate
+import java.time.ZoneId
 
 /** The screens to choose from while no walk is on. */
-private enum class Page { READY, STYLE, LOG }
+private enum class Page { HOME, SETTINGS, STYLE, LOG }
 
 class MainActivity : ComponentActivity() {
     private val choices by lazy { Choices(this) }
     private val log by lazy { WalkLog.of(this) }
     private val buzzer by lazy { Buzzer(this) }
     private var blocker by mutableStateOf<Int?>(null)
+    private var today by mutableStateOf(LocalDate.now())
+
+    private val isTestBuild get() = applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE != 0
 
     // The walk starts whatever the answer is: a refusal only hides the notification.
     private val askForNotifications = registerForActivityResult(RequestPermission()) {
@@ -61,12 +68,15 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
+        // The color of the screen runs behind the gesture bar too.
+        if (Build.VERSION.SDK_INT >= 29) window.isNavigationBarContrastEnforced = false
 
         setContent {
             IkuTheme {
-                var page by rememberSaveable { mutableStateOf(Page.READY) }
+                var page by rememberSaveable { mutableStateOf(Page.HOME) }
                 val state by WalkSession.state.collectAsStateWithLifecycle()
                 val walks by log.walks.collectAsStateWithLifecycle()
+                val week = remember(walks, today) { weekOf(walks, today, ZoneId.systemDefault()) }
                 val messages = remember { SnackbarHostState() }
                 val scope = rememberCoroutineScope()
 
@@ -87,23 +97,35 @@ class MainActivity : ComponentActivity() {
 
                 when (val now = state) {
                     WalkState.Ready -> when (page) {
-                        Page.READY -> ReadyScreen(
-                            length = choices.length,
+                        Page.HOME -> HomeScreen(
+                            week = week,
+                            isFirstWalk = walks.isEmpty(),
+                            rounds = choices.rounds,
+                            paceMinutes = choices.paceMinutes,
                             first = choices.first,
-                            style = choices.style,
                             blocker = blocker,
-                            onLength = { choices.length = it },
-                            onFirst = { choices.first = it },
-                            onTry = { buzzer.play(choices.style.pattern(it)) },
-                            onChangeStyle = { page = Page.STYLE },
+                            onRounds = { choices.rounds = it },
                             onLog = { page = Page.LOG },
                             onStart = {
                                 messages.currentSnackbarData?.dismiss()
                                 startWalk()
                             },
+                            onSettings = { page = Page.SETTINGS },
                         )
+                        Page.SETTINGS -> {
+                            val close = { page = Page.HOME }
+                            BackHandler(onBack = close)
+                            SettingsScreen(
+                                first = choices.first,
+                                onFirst = { choices.first = it },
+                                onChangeStyle = { page = Page.STYLE },
+                                testMinutes = choices.paceMinutes.takeIf { isTestBuild },
+                                onTestMinutes = { choices.paceMinutes = it },
+                                onBack = close,
+                            )
+                        }
                         Page.STYLE -> {
-                            val close = { page = Page.READY; buzzer.stop() }
+                            val close = { page = Page.SETTINGS; buzzer.stop() }
                             BackHandler(onBack = close)
                             StyleScreen(
                                 style = choices.style,
@@ -113,7 +135,7 @@ class MainActivity : ComponentActivity() {
                             )
                         }
                         Page.LOG -> {
-                            val close = { page = Page.READY }
+                            val close = { page = Page.HOME }
                             BackHandler(onBack = close)
                             LogScreen(walks = walks, onDelete = delete, onDone = close)
                         }
@@ -122,34 +144,26 @@ class MainActivity : ComponentActivity() {
                         if (now.walk.isPaused) {
                             PausedScreen(
                                 walk = now.walk,
+                                found = now.found,
                                 onResume = { WalkService.resume(this) },
                                 onEnd = { WalkService.end(this) },
                             )
                         } else {
                             WalkingScreen(walk = now.walk, onPause = { WalkService.pause(this) })
                         }
-                    is WalkState.Done ->
-                        if (now.logged.endedEarly) {
-                            EndedEarlyScreen(
-                                logged = now.logged,
-                                onKeep = WalkSession::closeDone,
-                                onDelete = {
-                                    WalkSession.closeDone()
-                                    delete(now.logged)
-                                },
-                            )
-                        } else {
-                            DoneScreen(walk = now.walk, onClose = WalkSession::closeDone)
-                        }
+                    is WalkState.Done -> {
+                        BackHandler(onBack = WalkSession::closeDone)
+                        DoneScreen(now, week, onClose = WalkSession::closeDone)
+                    }
                 }
 
-                // Above the main button, so Undo is never where Start walking was a moment ago.
+                // Above the main button, so Undo is never where Start walk was a moment ago.
                 Box(
                     contentAlignment = Alignment.BottomCenter,
                     modifier = Modifier
                         .fillMaxSize()
                         .safeDrawingPadding()
-                        .padding(bottom = 88.dp),
+                        .padding(bottom = 96.dp),
                 ) {
                     SnackbarHost(messages)
                 }
@@ -157,11 +171,19 @@ class MainActivity : ComponentActivity() {
         }
     }
 
+    override fun onStart() {
+        super.onStart()
+        WalkSession.findStoppedWalk(this, choices.style)
+    }
+
     override fun onResume() {
         super.onResume()
+        today = LocalDate.now()
         blocker = findBlocker(this)
-        // The walker may have swiped the timer away. Opening the app is a sign they want it back.
-        (WalkSession.state.value as? WalkState.Active)?.let { WalkNotification(this).update(it.walk) }
+        // The walker may have swiped the timer away. Opening the app is a sign they want it back. A walk
+        // that was found again has no timer until it goes on.
+        (WalkSession.state.value as? WalkState.Active)?.takeIf { !it.found }
+            ?.let { WalkNotification(this).update(it.walk) }
     }
 
     private fun startWalk() {
@@ -173,5 +195,7 @@ class MainActivity : ComponentActivity() {
         if (ask) askForNotifications.launch(permission) else startWalkService()
     }
 
-    private fun startWalkService() = WalkService.start(this, choices.length, choices.first, choices.style)
+    private fun startWalkService() = WalkService.start(
+        this, choices.rounds, choices.paceMinutes, choices.first, choices.style,
+    )
 }

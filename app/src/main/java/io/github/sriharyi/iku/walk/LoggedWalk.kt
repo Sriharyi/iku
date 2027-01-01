@@ -1,7 +1,7 @@
 package io.github.sriharyi.iku.walk
 
 /** A walk shorter than this was most likely a mistake, so it is not logged. */
-const val MIN_LOGGED_MS = 60_000L
+const val MIN_LOGGED_MS = MINUTE_MS
 
 /** A walk that is over, as the walk log keeps it. */
 data class LoggedWalk(
@@ -30,18 +30,15 @@ data class LoggedWalk(
     }
 }
 
-/**
- * This walk as a log entry if it ended now, or null if it was too short to keep. [clock] is the date
- * and time at the same moment as [now].
- */
-fun Walk.logged(now: Long, clock: Long): LoggedWalk? {
+/** This walk as a log entry if it ended now, or null if it was too short to keep. */
+fun Walk.logged(now: Long): LoggedWalk? {
     val walked = elapsed(now)
     if (walked < MIN_LOGGED_MS) return null
     return LoggedWalk(
-        startedAt = clock - (now - startedAt),
+        startedAt = startedClock,
         walkedMs = walked,
-        plannedMs = length.totalMs,
-        rounds = length.rounds,
-        roundsDone = (walked / (2 * PART_MS)).toInt(),
+        plannedMs = totalMs,
+        rounds = rounds,
+        roundsDone = (walked / (2 * partMs)).toInt(),
     )
 }

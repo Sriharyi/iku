@@ -5,14 +5,15 @@ import androidx.annotation.StringRes
 import io.github.sriharyi.iku.R
 import io.github.sriharyi.iku.walk.BuzzStyle
 import io.github.sriharyi.iku.walk.LoggedWalk
+import io.github.sriharyi.iku.walk.MINUTE_MS
 import io.github.sriharyi.iku.walk.Pace
 import java.util.Locale
 
 @get:StringRes
 val Pace.label: Int
     get() = when (this) {
-        Pace.FAST -> R.string.walk_fast
-        Pace.SLOW -> R.string.walk_slow
+        Pace.FAST -> R.string.fast
+        Pace.SLOW -> R.string.slow
     }
 
 /** A buzz style in words: its name, then what its fast and slow buzzes feel like. */
@@ -40,11 +41,14 @@ val BuzzStyle.text: StyleText
             StyleText(R.string.style_long_alarm, R.string.style_long_alarm_fast, R.string.style_long_alarm_slow)
     }
 
-val LoggedWalk.walkedMinutes get() = (walkedMs / 60_000).toInt()
-val LoggedWalk.plannedMinutes get() = (plannedMs / 60_000).toInt()
+/** Whole minutes only, so the app never says more than was walked. */
+fun minutesIn(ms: Long) = (ms / MINUTE_MS).toInt()
+
+val LoggedWalk.walkedMinutes get() = minutesIn(walkedMs)
+val LoggedWalk.plannedMinutes get() = minutesIn(plannedMs)
 
 /** Rounded up, so a part counts from 3:00 down to 0:01 and never sits on 0:00. */
-private fun wholeSeconds(ms: Long) = ((ms + 999) / 1000).toInt()
+fun wholeSeconds(ms: Long) = ((ms + 999) / 1000).toInt()
 
 fun clockText(ms: Long): String {
     val seconds = wholeSeconds(ms)
@@ -56,8 +60,8 @@ fun spokenTime(resources: Resources, ms: Long): String {
     val minutes = wholeSeconds(ms) / 60
     val seconds = wholeSeconds(ms) % 60
     return listOfNotNull(
-        resources.getQuantityString(R.plurals.spoken_minutes, minutes, minutes).takeIf { minutes > 0 },
-        resources.getQuantityString(R.plurals.spoken_seconds, seconds, seconds)
+        resources.getQuantityString(R.plurals.minutes, minutes, minutes).takeIf { minutes > 0 },
+        resources.getQuantityString(R.plurals.seconds, seconds, seconds)
             .takeIf { seconds > 0 || minutes == 0 },
     ).joinToString(" ")
 }

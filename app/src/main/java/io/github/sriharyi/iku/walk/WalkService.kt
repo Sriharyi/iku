@@ -15,12 +15,14 @@ import android.os.PowerManager
 import android.os.SystemClock
 import androidx.core.app.ServiceCompat
 import androidx.core.content.ContextCompat
+import java.time.LocalDate
 
 /** Runs the walk and fires every signal at its exact moment, with the screen on or off. */
 class WalkService : Service() {
     private val handler = Handler(Looper.getMainLooper())
     private lateinit var buzzer: Buzzer
     private lateinit var notifications: WalkNotification
+    private lateinit var notes: WalkNoteStore
     private lateinit var wakeLock: PowerManager.WakeLock
 
     private var walk: Walk? = null
@@ -39,6 +41,7 @@ class WalkService : Service() {
     override fun onCreate() {
         buzzer = Buzzer(this)
         notifications = WalkNotification(this)
+        notes = WalkNoteStore(this)
         wakeLock = getSystemService(PowerManager::class.java)
             .newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "iku:walk")
             .apply { setReferenceCounted(false) }
@@ -53,7 +56,8 @@ class WalkService : Service() {
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         when (intent?.action) {
             ACTION_START -> start(
-                WalkLength.valueOf(intent.getStringExtra(EXTRA_LENGTH)!!),
+                intent.getIntExtra(EXTRA_ROUNDS, 0),
+                intent.getIntExtra(EXTRA_PACE_MINUTES, 0),
                 Pace.valueOf(intent.getStringExtra(EXTRA_FIRST)!!),
                 BuzzStyle.valueOf(intent.getStringExtra(EXTRA_STYLE)!!),
             )
@@ -67,36 +71,59 @@ class WalkService : Service() {
         return START_NOT_STICKY
     }
 
-    private fun start(length: WalkLength, first: Pace, style: BuzzStyle) {
-        val walk = walk ?: Walk(length, first, style, startedAt = SystemClock.elapsedRealtime())
-            .also { lastSignal = -1 }
+    private fun start(rounds: Int, paceMinutes: Int, first: Pace, style: BuzzStyle) {
+        val walk = walk ?: Walk(
+            rounds, paceMinutes, first, style,
+            startedAt = SystemClock.elapsedRealtime(),
+            startedClock = System.currentTimeMillis(),
+            day = LocalDate.now(),
+        ).also { lastSignal = -1 }
         // Android requires this call after every startForegroundService, even for a repeated tap.
-        ServiceCompat.startForeground(
-            this,
-            WalkNotification.ID,
-            notifications.build(walk),
-            if (Build.VERSION.SDK_INT >= 34) ServiceInfo.FOREGROUND_SERVICE_TYPE_HEALTH else 0,
-        )
+        goForeground(walk)
         update(walk)
         run()
     }
+
+    private fun goForeground(walk: Walk) = ServiceCompat.startForeground(
+        this,
+        WalkNotification.ID,
+        notifications.build(walk),
+        if (Build.VERSION.SDK_INT >= 34) ServiceInfo.FOREGROUND_SERVICE_TYPE_HEALTH else 0,
+    )
 
     private fun pause() {
         val walk = walk ?: return
         handler.removeCallbacksAndMessages(null)
         buzzer.stop()
-        update(walk.pause(SystemClock.elapsedRealtime()))
+        val now = SystemClock.elapsedRealtime()
+        val paused = walk.pause(now)
+        update(paused)
+        notes.write(paused.note(now))
         wakeLock.release()
     }
 
     private fun resume() {
-        val walk = walk ?: return
-        update(walk.resume(SystemClock.elapsedRealtime()))
+        val walk = pausedWalk() ?: return
+        val now = SystemClock.elapsedRealtime()
+        val resumed = walk.resume(now)
+        // A walk that was found again has had no service until now.
+        goForeground(resumed)
+        update(resumed)
+        notes.write(resumed.note(now))
         run()
     }
 
+    /** The paused walk of this service, or the one that was found again after Iku was stopped. */
+    private fun pausedWalk(): Walk? {
+        walk?.let { return it.takeIf(Walk::isPaused) }
+        val found = (WalkSession.state.value as? WalkState.Active)?.takeIf { it.found }?.walk ?: return null
+        // The walker has felt the signal for this part already.
+        lastSignal = found.dueSignal(SystemClock.elapsedRealtime())
+        return found
+    }
+
     private fun end() {
-        val ended = walk?.takeIf { it.isPaused } ?: return
+        val ended = pausedWalk() ?: return
         walk = null
         WalkSession.set(save(ended))
         stopSelf()
@@ -117,6 +144,7 @@ class WalkService : Service() {
             lastSignal = due
             buzzer.play(walk.style.pattern(signals[due].signal))
             if (due == signals.lastIndex) return finish(walk)
+            notes.write(walk.note(now))
             notifications.update(walk)
         }
         handler.postDelayed(::run, walk.msUntilSignal(due + 1, now))
@@ -130,10 +158,14 @@ class WalkService : Service() {
 
     /** Logs a walk that is over and returns what to show next. */
     private fun save(over: Walk): WalkState {
-        val logged = over.logged(SystemClock.elapsedRealtime(), System.currentTimeMillis())
-            ?: return WalkState.Ready
-        WalkLog.of(this).add(logged)
-        return WalkState.Done(over, logged)
+        val now = SystemClock.elapsedRealtime()
+        val logged = over.logged(now)
+        // The order matters. Wherever Iku is stopped here, the walk is found again under the same start
+        // time, so it is never lost and never in the log twice.
+        notes.write(over.note(now))
+        if (logged != null) WalkLog.of(this).add(logged)
+        notes.clear()
+        return if (logged == null) WalkState.Ready else WalkState.Done(over, logged)
     }
 
     /** Stays awake until the last buzz has played out. */
@@ -161,14 +193,16 @@ class WalkService : Service() {
         internal const val ACTION_RESUME = "resume"
         private const val ACTION_START = "start"
         private const val ACTION_END = "end"
-        private const val EXTRA_LENGTH = "length"
+        private const val EXTRA_ROUNDS = "rounds"
+        private const val EXTRA_PACE_MINUTES = "paceMinutes"
         private const val EXTRA_FIRST = "first"
         private const val EXTRA_STYLE = "style"
 
-        fun start(context: Context, length: WalkLength, first: Pace, style: BuzzStyle) {
+        fun start(context: Context, rounds: Int, paceMinutes: Int, first: Pace, style: BuzzStyle) {
             context.startForegroundService(
                 intent(context, ACTION_START)
-                    .putExtra(EXTRA_LENGTH, length.name)
+                    .putExtra(EXTRA_ROUNDS, rounds)
+                    .putExtra(EXTRA_PACE_MINUTES, paceMinutes)
                     .putExtra(EXTRA_FIRST, first.name)
                     .putExtra(EXTRA_STYLE, style.name),
             )

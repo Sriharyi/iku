@@ -13,7 +13,6 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -25,7 +24,6 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import io.github.sriharyi.iku.R
 import io.github.sriharyi.iku.walk.LoggedWalk
@@ -35,7 +33,7 @@ import io.github.sriharyi.iku.walk.LoggedWalk
 fun LogScreen(walks: List<LoggedWalk>, onDelete: (LoggedWalk) -> Unit, onDone: () -> Unit) = Column(
     modifier = Modifier
         .fillMaxSize()
-        .background(MaterialTheme.colorScheme.background)
+        .background(ikuColors.background)
         .safeDrawingPadding(),
     horizontalAlignment = Alignment.CenterHorizontally,
 ) {
@@ -49,9 +47,8 @@ fun LogScreen(walks: List<LoggedWalk>, onDelete: (LoggedWalk) -> Unit, onDone: (
         item {
             Text(
                 stringResource(R.string.log_title),
-                style = MaterialTheme.typography.headlineMedium,
-                fontWeight = FontWeight.Bold,
-                color = MaterialTheme.colorScheme.onBackground,
+                style = IkuText.title,
+                color = ikuColors.ink,
                 modifier = Modifier
                     .padding(bottom = 12.dp)
                     .semantics { heading() },
@@ -61,8 +58,8 @@ fun LogScreen(walks: List<LoggedWalk>, onDelete: (LoggedWalk) -> Unit, onDone: (
             item {
                 Text(
                     stringResource(R.string.log_empty),
-                    style = MaterialTheme.typography.bodyLarge,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    style = IkuText.body,
+                    color = ikuColors.softInk,
                 )
             }
         }
@@ -75,7 +72,7 @@ fun LogScreen(walks: List<LoggedWalk>, onDelete: (LoggedWalk) -> Unit, onDone: (
             .widthIn(max = 480.dp)
             .padding(start = 24.dp, end = 24.dp, top = 8.dp, bottom = 16.dp),
     ) {
-        MainButton(stringResource(R.string.close), onDone)
+        MainButton(stringResource(R.string.close), onClick = onDone)
     }
 }
 
@@ -96,9 +93,8 @@ private fun LogRow(walk: LoggedWalk, onDelete: () -> Unit, modifier: Modifier) =
         Column(Modifier.weight(1f)) {
             Text(
                 date,
-                style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.SemiBold,
-                color = MaterialTheme.colorScheme.onBackground,
+                style = IkuText.body,
+                color = ikuColors.ink,
             )
             Text(
                 if (walk.endedEarly) {
@@ -108,13 +104,13 @@ private fun LogRow(walk: LoggedWalk, onDelete: () -> Unit, modifier: Modifier) =
                     )
                 } else {
                     stringResource(
-                        R.string.done_summary,
-                        stringResource(R.string.length_minutes, walk.walkedMinutes),
+                        R.string.log_summary,
+                        stringResource(R.string.min, walk.walkedMinutes),
                         pluralStringResource(R.plurals.rounds, walk.rounds, walk.rounds),
                     )
                 },
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                style = IkuText.small,
+                color = ikuColors.softInk,
             )
         }
         TextButton(
@@ -122,8 +118,8 @@ private fun LogRow(walk: LoggedWalk, onDelete: () -> Unit, modifier: Modifier) =
             shape = ButtonShape,
             modifier = Modifier.semantics { contentDescription = spokenDelete },
         ) {
-            Text(stringResource(R.string.delete), color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(stringResource(R.string.delete), color = ikuColors.softInk)
         }
     }
-    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+    HorizontalDivider(color = ikuColors.quiet)
 }

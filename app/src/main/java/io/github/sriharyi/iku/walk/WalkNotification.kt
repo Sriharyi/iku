@@ -41,7 +41,7 @@ class WalkNotification(private val context: Context) {
     fun build(walk: Walk): Notification {
         val progress = walk.progress(SystemClock.elapsedRealtime())
         val pace = context.getString(progress.pace.label)
-        val round = context.getString(R.string.round_of, progress.round, walk.length.rounds)
+        val round = context.getString(R.string.round_of, progress.round, walk.rounds)
 
         val builder = NotificationCompat.Builder(context, CHANNEL)
             .setSmallIcon(R.drawable.ic_notification)

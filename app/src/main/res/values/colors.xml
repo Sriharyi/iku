@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <color name="window">#FFF8F7F4</color>
-    <color name="icon_background">#FF14202B</color>
-    <color name="notification">#FFB93C08</color>
+    <color name="window">#FFFFFFFF</color>
+    <color name="icon_background">#FF10513A</color>
+    <color name="notification">#FF10513A</color>
 </resources>

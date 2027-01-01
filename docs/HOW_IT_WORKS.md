@@ -17,12 +17,14 @@ The hard part is that a phone tries to sleep when you lock it, to save battery. 
 | `walk/BuzzStyle.kt` | Lists the 9 buzz styles, as buzz and gap lengths | A songbook |
 | `walk/Buzzer.kt` | Plays a pattern on the phone | The tap on the shoulder |
 | `walk/WalkNotification.kt` | Shows the walk in the notification area | A name badge |
+| `walk/WalkNote.kt`, `walk/WalkNoteStore.kt` | Write down how far you are, and read it back | A bookmark |
 | `walk/WalkState.kt` | Holds what is happening now: ready, walking or done | A shared whiteboard |
 | `walk/LoggedWalk.kt` | Describes one walk that is over | One line in a diary |
 | `walk/WalkLog.kt` | Keeps the walks on your phone | The diary |
-| `ui/` | Draws the seven screens | The face |
+| `walk/Week.kt` | Works out which days of this week you walked | A wall calendar |
+| `ui/` | Draws the screens: the track, the big time, the colors | The face |
 | `PhoneChecks.kt` | Warns you if a phone setting would block the buzz | A safety check |
-| `Choices.kt` | Remembers your walk length, first pace and buzz style | A sticky note |
+| `Choices.kt` | Remembers your rounds, first pace and buzz style | A sticky note |
 
 ## Why the timer never drifts
 
@@ -53,9 +55,15 @@ There is no way to build your own pattern, on purpose: two buzzes that feel the 
 
 Android ignores most vibrations from an app you are not looking at. Alarms are allowed, so Iku labels its buzz as one.
 
+## How the track works
+
+The track shows the whole walk. One lap is one round, and the inner lane is the first round. You always walk the left half first, so with Fast first the two colors change sides.
+
+Nothing on the track is a picture. Iku draws it from a few numbers, for 1 to 7 rounds, each time the walker moves.
+
 ## Why pausing takes a hold
 
-In your hand or pocket, the screen gets touched by accident. A tap does nothing. Holding for 0.7 seconds pauses. People who use TalkBack, Android's screen reader, use its normal double tap instead.
+In your hand or pocket, the screen gets touched by accident. A tap does nothing. Holding for 1 second pauses. People who use TalkBack, Android's screen reader, use its normal double tap instead.
 
 The notification has a Pause button too. On the lock screen it asks you to unlock the phone first, for the same reason. Phones older than Android 12 can't do that, so there you pause in the app.
 
@@ -67,9 +75,17 @@ Android stops an app's vibration when you press the power button. If that cuts a
 
 When a walk is over, Iku writes down when it started, how long you walked and how many rounds you did. Pauses don't matter: a walk with a pause still counts, and the paused time is left out.
 
-A walk you end early is saved too, before Iku asks whether to keep it. That way nothing is lost if you put the phone away without answering. Under 1 minute, nothing is saved, because that was probably a mistake.
+A walk you end early is saved too, without a question. If you don't want it, delete it in the Log. Under 1 minute, nothing is saved, because that was probably a mistake.
 
 Deleting a walk happens at once, with an Undo button for a few seconds.
+
+## What happens if the phone stops Iku
+
+Some phones close apps to save battery, and a battery can run empty. Then the friend with the stopwatch is gone, and so is everything they remembered.
+
+So Iku writes a note at the start, at every pace change, and when you pause or resume. When you open Iku again on the same day, it reads the note and shows your walk, paused at that point. Iku can't know if you kept walking after the last note, so it never counts more than the note says.
+
+On a later day it is too late to go on, so Iku saves the walk as it was, for the day you started. When a walk ends, Iku saves it first and throws the note away after that. If it stops right between the two, the walk is still saved once: the log knows each walk by its start time.
 
 ## Why the timer shows on the lock screen
 
@@ -79,4 +95,4 @@ Android 14 and later let you swipe it away. That hides the timer but does not st
 
 ## How we know it works
 
-`WalkTest.kt` is a list of small automatic checks, such as "at exactly 3 minutes, the pace changes". They run in a moment, every time the code changes, on GitHub too. They cover the start, every change, a pause and the finish, for all three lengths, started slow and started fast. `LoggedWalkTest.kt` checks what the log saves. `BuzzStyleTest.kt` checks that fast, slow and done are never alike in any style.
+`WalkTest.kt` is a list of small automatic checks, such as "at exactly 3 minutes, the pace changes". They run in a moment, every time the code changes, on GitHub too. They cover the start, every change, a pause and the finish, for 1 to 7 rounds, started slow and started fast. `LoggedWalkTest.kt` checks what the log saves. `WalkNoteTest.kt` checks that a stopped walk comes back right. `WeekTest.kt` checks which days count. `ChoicesTest.kt` checks that choices from older versions still work. `BuzzStyleTest.kt` checks that fast, slow and done are never alike in any style.

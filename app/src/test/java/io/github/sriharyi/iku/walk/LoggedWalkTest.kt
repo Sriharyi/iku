@@ -5,15 +5,19 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import java.time.LocalDate
 
 class LoggedWalkTest {
     private val start = 5_000_000L
     private val clock = 1_800_000_000_000L
     private val minute = 60_000L
-    private val walk = Walk(WalkLength.SHORT, Pace.SLOW, BuzzStyle.CLASSIC, startedAt = start)
+    private val walk = Walk(
+        rounds = 3, paceMinutes = 3, Pace.SLOW, BuzzStyle.CLASSIC,
+        startedAt = start, startedClock = clock, day = LocalDate.of(2027, 1, 14),
+    )
 
     /** The entry for [walk] if it ends [after] ms from the start. */
-    private fun end(walk: Walk, after: Long) = walk.logged(start + after, clock + after)
+    private fun end(walk: Walk, after: Long) = walk.logged(start + after)
 
     @Test
     fun `a finished walk is logged in full, even if the finish is noticed late`() {
@@ -36,6 +40,13 @@ class LoggedWalkTest {
         val logged = end(walk.pause(start + 7 * minute), 20 * minute)!!
         assertTrue(logged.endedEarly)
         assertEquals(LoggedWalk(clock, 7 * minute, 18 * minute, rounds = 3, roundsDone = 1), logged)
+    }
+
+    @Test
+    fun `shorter parts make shorter rounds`() {
+        val short = walk.copy(paceMinutes = 1)
+        assertEquals(3, end(short.pause(start + 7 * minute), 7 * minute)?.roundsDone)
+        assertEquals(1, end(short.pause(start + 3 * minute), 3 * minute)?.roundsDone)
     }
 
     @Test

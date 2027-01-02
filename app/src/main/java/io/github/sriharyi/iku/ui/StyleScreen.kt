@@ -40,7 +40,7 @@ private fun pictureWidth(room: Dp, fontScale: Float): Dp? {
 @Composable
 fun StyleScreen(choices: Choices, player: CuePlayer, onBack: () -> Unit) {
     val sampler = rememberSampler(player)
-    val cues = choices.cues.copy(style = player.usable(choices.style))
+    val cues = choices.cues
     val fontScale = LocalDensity.current.fontScale
     SystemBars(plainField)
     ListScreen(stringResource(R.string.buzz_style), onBack) {
@@ -79,7 +79,7 @@ fun StyleScreen(choices: Choices, player: CuePlayer, onBack: () -> Unit) {
                     }
                 }
                 Column(Modifier.selectableGroup()) {
-                    player.styles.forEach { style ->
+                    BuzzStyle.entries.forEach { style ->
                         Line()
                         StyleRow(style, style == cues.style, picture) {
                             choices.style = style

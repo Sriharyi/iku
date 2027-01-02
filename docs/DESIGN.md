@@ -413,7 +413,7 @@ Each list is buzz, gap, buzz, and so on.
 |---|---|
 | Strength | Full strength, except in Simple and Waves. In Simple, the three Fast buzzes are at 55%, 78% and 100%. |
 | Waves | Play each wave in steps of 50 ms. The strength of step i is sin(3.14 x (i + 0.5) / steps), and never under 10%. |
-| Phones with one strength | Ask hasAmplitudeControl. If it says no, Simple still rises because each buzz is longer, and Waves is left out of the list. |
+| Phones with one strength | Ask hasAmplitudeControl. If it says no, Simple still rises because each buzz is longer. Waves stays in the list too, made of short buzzes: in each step of 50 ms, buzz for the strength of that step, in parts of 10 ms, and rest for what is left. So the buzzes get longer until they touch, then shorter again. |
 | Pick a style | A tap picks it, plays Slow, waits 700 ms, then plays Fast. A new tap or leaving the screen stops the old one. |
 | Walk done | The same in every style, as in the app now: 300 150 300 150 300 150 1200 |
 | Keep from the app | Buzz as an alarm, so it works with the screen locked. If locking the phone cuts a buzz, play it again after 500 ms. |

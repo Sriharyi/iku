@@ -2,6 +2,7 @@ package io.github.sriharyi.iku.walk
 
 import kotlin.math.PI
 import kotlin.math.max
+import kotlin.math.roundToInt
 import kotlin.math.sin
 
 /** One buzz of a [Pattern], with the tone that goes with it when Sound is on. */
@@ -42,6 +43,26 @@ class Pattern(
         }
     }
 
+    /**
+     * Buzz and gap lengths in ms for a phone with only one strength. A wave is made of short buzzes there.
+     * They get longer until they touch, then shorter again, so it still grows and fades.
+     */
+    val onOff: List<Long> = if (!swells) times else buildList {
+        // A buzz has an even place in the list and a gap an odd one, so two of a kind become one.
+        fun add(ms: Long, buzz: Boolean) {
+            when {
+                ms == 0L -> Unit
+                (size % 2 == 1) == buzz -> this[lastIndex] += ms
+                else -> add(ms)
+            }
+        }
+        steps.forEach { step ->
+            val buzzMs = if (step.strength == 0f) 0L else max(1, (step.strength * 5).roundToInt()) * step.ms / 5
+            add(buzzMs, buzz = true)
+            add(step.ms - buzzMs, buzz = false)
+        }
+    }
+
     private fun wave(count: Int) = List(count) { i ->
         Step(WAVE_STEP_MS, max(0.1, sin(PI * (i + 0.5) / count)).toFloat())
     }
@@ -79,8 +100,6 @@ enum class BuzzStyle(private val slow: Pattern, private val fast: Pattern) {
         slow = Pattern(listOf(700, 500, 700), listOf(LOW, LOW)),
         fast = Pattern(listOf(140, 360, 140, 240, 140, 150, 140, 80, 140), listOf(523, 587, 659, 698, 784)),
     ),
-
-    /** Only for a phone that can change the strength of a buzz. */
     WAVES(
         slow = Pattern(listOf(1600), listOf(LOW), swells = true),
         fast = Pattern(listOf(400, 150, 400, 150, 400), listOf(523, 659, 784), swells = true),

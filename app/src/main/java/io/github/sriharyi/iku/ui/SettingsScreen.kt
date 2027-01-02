@@ -28,7 +28,7 @@ fun SettingsScreen(
     onBack: () -> Unit,
 ) {
     val sampler = rememberSampler(player)
-    val cues = choices.cues.copy(style = player.usable(choices.style))
+    val cues = choices.cues
     SystemBars(plainField)
     ListScreen(stringResource(R.string.settings), onBack) {
         if (!notificationsOn) {

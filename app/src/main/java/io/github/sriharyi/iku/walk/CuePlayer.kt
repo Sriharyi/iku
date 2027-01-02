@@ -25,18 +25,11 @@ class CuePlayer(context: Context) {
 
     val canVibrate: Boolean get() = vibrator.hasVibrator()
 
-    /** Phones with only one strength can't play waves. */
-    val styles: List<BuzzStyle> =
-        BuzzStyle.entries.filter { it != BuzzStyle.WAVES || vibrator.hasAmplitudeControl() }
-
-    /** The picked style, or Simple if this phone can't play it. */
-    fun usable(picked: BuzzStyle) = if (picked in styles) picked else BuzzStyle.SIMPLE
-
     /** Returns how long it takes. */
     fun play(signal: Signal, cues: Cues, delayMs: Long = 0): Long {
         stop()
         playing = signal to cues
-        val pattern = usable(cues.style).pattern(signal)
+        val pattern = cues.style.pattern(signal)
         val startTones = if (cues.sound) tones.prepare(pattern, delayMs) else null
         if (cues.vibration && canVibrate) {
             buzzingUntil = SystemClock.elapsedRealtime() + delayMs + pattern.lengthMs
@@ -49,7 +42,7 @@ class CuePlayer(context: Context) {
     private fun effect(pattern: Pattern, delayMs: Long): VibrationEffect {
         // -1 means play it once.
         if (!vibrator.hasAmplitudeControl()) {
-            return VibrationEffect.createWaveform(longArrayOf(delayMs) + pattern.times, -1)
+            return VibrationEffect.createWaveform(longArrayOf(delayMs) + pattern.onOff, -1)
         }
         val steps = listOf(Step(delayMs, 0f)) + pattern.steps
         return VibrationEffect.createWaveform(

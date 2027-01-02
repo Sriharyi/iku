@@ -69,7 +69,7 @@ class Sampler(private val player: CuePlayer, private val scope: CoroutineScope) 
             // With animations off in the phone's settings, the pictures stay as they are.
             val moves = ValueAnimator.areAnimatorsEnabled()
             if (moves) filled = paces.associateWith { 0f }
-            val style = player.usable(cues.style)
+            val style = cues.style
             // The whole width of a picture is as long as the longer pattern of the two.
             val longestMs = Pace.entries.maxOf { style.pattern(it.signal).lengthMs }
             paces.forEachIndexed { i, pace ->

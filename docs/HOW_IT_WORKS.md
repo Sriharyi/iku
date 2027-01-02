@@ -53,7 +53,7 @@ The original Japanese study walked 3 minutes slow, then 3 minutes fast, so Iku s
 
 A style is mostly a list of numbers. `700, 500, 700` means buzz for 700 milliseconds, rest for 500, buzz for 700. Each style has one list for Slow and one for Fast. The "walk done" buzz is the same in all of them, so you learn it once.
 
-Some buzzes also have a strength. In Simple, the three Fast buzzes get longer and stronger, so you feel them rise. In Waves, the strength changes every 50 milliseconds, so the buzz grows and fades. Some phones can only buzz at one strength. They don't get Waves.
+Some buzzes also have a strength. In Simple, the three Fast buzzes get longer and stronger, so you feel them rise. In Waves, the strength changes every 50 milliseconds, so the buzz grows and fades. Some phones can only buzz at one strength. There, a wave is made of short buzzes that get longer until they touch, then shorter again.
 
 There is no way to build your own pattern, on purpose: two buzzes that feel the same in a pocket would make the timer useless.
 

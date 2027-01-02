@@ -75,6 +75,26 @@ class BuzzStyleTest {
     }
 
     @Test
+    fun `with one strength, a wave is short buzzes that get longer, then shorter`() {
+        fun parts(signal: Signal) = BuzzStyle.WAVES.pattern(signal).onOff
+        val slow = parts(Signal.SLOW).filterIndexed { i, _ -> i % 2 == 0 }
+        val top = slow.indexOf(slow.max())
+        assertEquals(slow.take(top + 1).sorted(), slow.take(top + 1))
+        assertEquals(slow.drop(top).sortedDescending(), slow.drop(top))
+        assertTrue("$slow", slow.first() <= 20 && slow.last() <= 20 && slow.max() >= 400)
+        // Three waves: three long buzzes with short ones around them.
+        assertEquals(3, parts(Signal.FAST).filterIndexed { i, _ -> i % 2 == 0 }.count { it >= 100 })
+    }
+
+    @Test
+    fun `with one strength, every pattern keeps its length and every other style its buzzes`() =
+        everyPattern { name, pattern ->
+            assertEquals(name, pattern.lengthMs.toDouble(), pattern.onOff.sum().toDouble(), 0.5)
+            assertTrue(name, pattern.onOff.all { it >= 10 })
+            if (!pattern.swells) assertEquals(name, pattern.times, pattern.onOff)
+        }
+
+    @Test
     fun `the tones are there just while it buzzes`() = everyPattern { name, pattern ->
         val rate = 48_000
         val delayMs = 500L
